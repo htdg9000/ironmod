@@ -45,3 +45,29 @@ jobs:
           chmod +x gradlew
           timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientSmoke --stacktrace
           grep "SMOKE OK" run/smoke/logs/latest.log
+
+  publicar:
+    name: Publicar el .jar
+    needs: [build, cliente]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/traje-maletin'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ironmod-jar
+          path: jar
+      - name: Crear la version de prueba
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "La version $VERSION ya esta publicada; sube mod_version para publicar otra."
+          else
+            gh release create "v$VERSION" jar/*.jar --target "$GITHUB_SHA" --prerelease \
+              --title "Iron Mod $VERSION (prueba)" \
+              --notes "Para Minecraft 1.21.1, NeoForge 21.1.219 o posterior y Create 6.0.10."
+          fi

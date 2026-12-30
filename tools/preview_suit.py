@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 
 import suit_art
 
-SCHEMES = [(0x8E9AAB, 0xD9AE52, 0x7FF0E6), (0x9C3B32, 0x3F454E, 0xFFD27A), (0x2F3742, 0x6C7786, 0x66FF99)]
+SCHEMES = [(0xECC46E, 0xACB0B6, 0xEBFFFA)]  # laton, gris, luz del pecho
 
 
 def corners(box, name):
@@ -76,7 +76,7 @@ def quads(model, scheme, yaw, blaster):
 
 
 def render(model, scheme, yaw, blaster=False, scale=14, size=(280, 540)):
-    image = Image.new("RGB", size, (52, 58, 66))
+    image = Image.new("RGB", size, (196, 200, 204))
     draw = ImageDraw.Draw(image)
     for _, points, color in sorted(quads(model, scheme, yaw, blaster), key=lambda q: -q[0]):
         draw.polygon([(size[0] / 2 + p[0] * scale, 150 + p[1] * scale) for p in points], fill=color)
@@ -85,11 +85,10 @@ def render(model, scheme, yaw, blaster=False, scale=14, size=(280, 540)):
 
 def main(path):
     model, _, _ = suit_art.build()
-    views = [render(model, SCHEMES[0], yaw) for yaw in (0, 35, 90, 180)]
-    views += [render(model, scheme, -30, blaster=index == 0) for index, scheme in enumerate(SCHEMES[1:])]
-    sheet = Image.new("RGB", (280 * 3, 540 * 2), (52, 58, 66))
+    views = [render(model, SCHEMES[0], yaw, size=(330, 540)) for yaw in (0, 35, 90, 180)]
+    sheet = Image.new("RGB", (330 * 2, 540 * 2), (196, 200, 204))
     for index, view in enumerate(views):
-        sheet.paste(view, (280 * (index % 3), 540 * (index // 3)))
+        sheet.paste(view, (330 * (index % 2), 540 * (index // 2)))
     sheet.save(path)
 
 

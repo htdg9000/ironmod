@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ironmod:item/suit_case_primary",
+    "layer1": "ironmod:item/suit_case_secondary",
+    "layer2": "ironmod:item/suit_case_lights"
+  }
+}

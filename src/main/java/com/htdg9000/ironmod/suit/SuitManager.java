@@ -1,0 +1,511 @@
+package com.htdg9000.ironmod.suit;
+
+import com.htdg9000.ironmod.IronMod;
+import com.htdg9000.ironmod.item.ArcBraceletItem;
+import com.htdg9000.ironmod.item.SuitCaseItem;
+import com.htdg9000.ironmod.item.SuitPieceItem;
+import com.htdg9000.ironmod.network.GearSyncPayload;
+import com.htdg9000.ironmod.registry.ModContent;
+import com.htdg9000.ironmod.registry.ModItems;
+import net.minecraft.core.Holder;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForgeMod;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** Toda la logica del traje. Solo se ejecuta en el servidor. */
+public final class SuitManager {
+    private static final EquipmentSlot[] ARMOR = {
+            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+
+    public static PlayerGear gear(net.minecraft.world.entity.player.Player player) {
+        return player.getData(ModContent.GEAR.get());
+    }
+
+    /** Indice de pieza usado por los colores: casco 0, pecho 1, piernas 2, botas 3. */
+    public static int pieceIndex(EquipmentSlot slot) {
+        return switch (slot) {
+            case HEAD -> 0;
+            case CHEST -> 1;
+            case LEGS -> 2;
+            default -> 3;
+        };
+    }
+
+    private static Item pieceItem(EquipmentSlot slot) {
+        return switch (slot) {
+            case HEAD -> ModItems.SUIT_HELMET.get();
+            case CHEST -> ModItems.SUIT_CHESTPLATE.get();
+            case LEGS -> ModItems.SUIT_LEGGINGS.get();
+            default -> ModItems.SUIT_BOOTS.get();
+        };
+    }
+
+    public static ItemStack makePiece(EquipmentSlot slot, SuitData data) {
+        ItemStack stack = new ItemStack(pieceItem(slot));
+        stack.set(ModContent.SUIT_DATA.get(), data);
+        return stack;
+    }
+
+    private static boolean isPiece(ItemStack stack) {
+        return stack.getItem() instanceof SuitPieceItem;
+    }
+
+    private static boolean isCase(ItemStack stack) {
+        return stack.is(ModItems.SUIT_CASE.get());
+    }
+
+    private static boolean isBracelet(ItemStack stack) {
+        return stack.is(ModItems.ARC_BRACELET.get());
+    }
+
+    // ------------------------------------------------------------------ activar
+
+    /** Tecla de activacion: repliega, despliega o saca el guantelete. */
+    public static void activate(ServerPlayer player) {
+        if (player.isSpectator() || !player.isAlive()) {
+            return;
+        }
+        PlayerGear gear = gear(player);
+        if (gear.suit() != null) {
+            retract(player);
+        } else if (isCase(player.getMainHandItem())) {
+            deploy(player, InteractionHand.MAIN_HAND);
+        } else if (isCase(player.getOffhandItem())) {
+            deploy(player, InteractionHand.OFF_HAND);
+        } else if (isCase(gear.artifact())) {
+            deploy(player, null);
+        } else if (isBracelet(gear.artifact()) || isBracelet(player.getMainHandItem())) {
+            gear.setGauntlet(!gear.gauntlet());
+            sound(player, gear.gauntlet() ? SoundEvents.PISTON_EXTEND : SoundEvents.PISTON_CONTRACT, 0.6F, 1.6F);
+        } else {
+            message(player, "no_artifact");
+        }
+    }
+
+    public static void storeInArtifactSlot(ServerPlayer player, InteractionHand hand) {
+        PlayerGear gear = gear(player);
+        ItemStack held = player.getItemInHand(hand);
+        ItemStack previous = gear.artifact();
+        gear.setArtifact(held);
+        player.setItemInHand(hand, previous);
+        sound(player, SoundEvents.IRON_TRAPDOOR_CLOSE, 0.7F, 1.4F);
+        message(player, "stored");
+    }
+
+    /** @param hand mano con el maletin, o {@code null} para usar el de la ranura de artefacto */
+    public static boolean deploy(ServerPlayer player, InteractionHand hand) {
+        PlayerGear gear = gear(player);
+        ItemStack caseStack = hand == null ? gear.artifact() : player.getItemInHand(hand);
+        if (player.isSpectator() || gear.suit() != null || !isCase(caseStack)) {
+            return false;
+        }
+        SuitData data = SuitCaseItem.data(caseStack);
+        if (data.integrity() < SuitData.MIN_DEPLOY_INTEGRITY) {
+            message(player, "broken");
+            sound(player, SoundEvents.ANVIL_LAND, 0.4F, 1.8F);
+            return false;
+        }
+
+        int worn = 0;
+        for (EquipmentSlot slot : ARMOR) {
+            ItemStack stack = player.getItemBySlot(slot);
+            if (stack.isEmpty() || isPiece(stack)) {
+                continue;
+            }
+            if (!player.isCreative()
+                    && EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_ARMOR_CHANGE)) {
+                message(player, "cursed");
+                return false;
+            }
+            worn++;
+        }
+        int free = 0;
+        for (ItemStack stack : player.getInventory().items) {
+            if (stack.isEmpty()) {
+                free++;
+            }
+        }
+        // El maletin deja libre su propio hueco si se usa desde la mano principal
+        if (hand == InteractionHand.MAIN_HAND) {
+            free++;
+        }
+        if (worn > free) {
+            message(player, "inventory_full");
+            return false;
+        }
+
+        gear.setCaseFromSlot(hand == null);
+        if (hand == null) {
+            gear.setArtifact(ItemStack.EMPTY);
+        } else {
+            player.setItemInHand(hand, ItemStack.EMPTY);
+        }
+        for (EquipmentSlot slot : ARMOR) {
+            ItemStack stack = player.getItemBySlot(slot);
+            if (!stack.isEmpty()) {
+                player.setItemSlot(slot, ItemStack.EMPTY);
+                if (!isPiece(stack)) {
+                    giveOrDrop(player, stack);
+                }
+            }
+            player.setItemSlot(slot, makePiece(slot, data));
+        }
+        gear.setSuit(data);
+        sound(player, SoundEvents.PISTON_EXTEND, 1.0F, 0.8F);
+        particles(player, ParticleTypes.CLOUD, 20);
+        return true;
+    }
+
+    public static void retract(ServerPlayer player) {
+        PlayerGear gear = gear(player);
+        SuitData data = gear.suit();
+        if (data == null) {
+            return;
+        }
+        gear.setSuit(null);
+        for (EquipmentSlot slot : ARMOR) {
+            if (isPiece(player.getItemBySlot(slot))) {
+                player.setItemSlot(slot, ItemStack.EMPTY);
+            }
+        }
+        setFlight(player, false);
+        gear.setStealth(false);
+        removeSuitEffect(player, MobEffects.INVISIBILITY);
+        removeSuitEffect(player, MobEffects.NIGHT_VISION);
+
+        ItemStack caseStack = SuitCaseItem.create(data);
+        if (gear.caseFromSlot() && gear.artifact().isEmpty()) {
+            gear.setArtifact(caseStack);
+        } else if (!player.getInventory().add(caseStack)) {
+            if (gear.artifact().isEmpty()) {
+                gear.setArtifact(caseStack);
+            } else {
+                player.drop(caseStack, false);
+            }
+        }
+        sound(player, SoundEvents.PISTON_CONTRACT, 1.0F, 0.8F);
+        particles(player, ParticleTypes.CLOUD, 20);
+    }
+
+    /** El traje recibe dano; al llegar a cero se repliega. */
+    public static void wear(ServerPlayer player, float damage) {
+        PlayerGear gear = gear(player);
+        SuitData data = gear.suit();
+        if (data == null || player.isCreative() || damage <= 0) {
+            return;
+        }
+        SuitData next = data.withIntegrity(data.integrity() - Mth.ceil(damage * 2F));
+        gear.setSuit(next);
+        if (next.integrity() <= 0 && player.isAlive()) {
+            retract(player);
+            sound(player, SoundEvents.ANVIL_LAND, 0.6F, 1.4F);
+            message(player, "broke");
+        }
+    }
+
+    // ------------------------------------------------------------------ cada tick
+
+    public static void tick(ServerPlayer player) {
+        PlayerGear gear = gear(player);
+        SuitData data = gear.suit();
+
+        if (data != null && !player.isSpectator() && player.isAlive()) {
+            enforceSet(player, data);
+            tickModules(player, gear, data);
+        } else if (data == null) {
+            for (EquipmentSlot slot : ARMOR) {
+                if (isPiece(player.getItemBySlot(slot))) {
+                    player.setItemSlot(slot, ItemStack.EMPTY);
+                }
+            }
+            setFlight(player, false);
+        }
+        purgeLoosePieces(player);
+
+        if (gear.gauntlet() && !isBracelet(gear.artifact()) && !isBracelet(player.getMainHandItem())) {
+            gear.setGauntlet(false);
+        }
+        if (player.tickCount % 4 == 0 && gear.consumeDirty()) {
+            sync(player);
+        }
+    }
+
+    /** El traje es un unico conjunto: si falta una pieza, vuelve a su sitio. */
+    private static void enforceSet(ServerPlayer player, SuitData data) {
+        for (EquipmentSlot slot : ARMOR) {
+            ItemStack stack = player.getItemBySlot(slot);
+            if (stack.is(pieceItem(slot))) {
+                continue;
+            }
+            if (!stack.isEmpty() && !isPiece(stack)) {
+                giveOrDrop(player, stack.copy());
+            }
+            player.setItemSlot(slot, makePiece(slot, data));
+        }
+    }
+
+    private static void purgeLoosePieces(ServerPlayer player) {
+        Inventory inventory = player.getInventory();
+        for (int i = 0; i < inventory.items.size(); i++) {
+            if (isPiece(inventory.items.get(i))) {
+                inventory.items.set(i, ItemStack.EMPTY);
+            }
+        }
+        if (isPiece(inventory.offhand.get(0))) {
+            inventory.offhand.set(0, ItemStack.EMPTY);
+        }
+        if (isPiece(player.containerMenu.getCarried())) {
+            player.containerMenu.setCarried(ItemStack.EMPTY);
+        }
+    }
+
+    private static void tickModules(ServerPlayer player, PlayerGear gear, SuitData data) {
+        SuitData next = data;
+        boolean creative = player.isCreative();
+
+        boolean thruster = data.hasThruster();
+        setFlight(player, thruster && data.energy() > 0);
+        if (thruster && player.getAbilities().flying) {
+            if (!creative) {
+                next = next.withEnergy(next.energy() - (data.has(SuitModule.MEGA_THRUSTER) ? 2 : 1));
+                if (next.energy() <= 0) {
+                    setFlight(player, false);
+                    player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 120, 0, false, false));
+                    message(player, "no_energy");
+                }
+            }
+            if (player.tickCount % 2 == 0) {
+                ((ServerLevel) player.level()).sendParticles(
+                        data.has(SuitModule.MEGA_THRUSTER) ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME,
+                        player.getX(), player.getY() + 0.1, player.getZ(), 3, 0.12, 0.02, 0.12, 0.01);
+            }
+        }
+
+        if (gear.stealth()) {
+            if (!data.has(SuitModule.STEALTH_DRONE) || next.energy() <= 0) {
+                gear.setStealth(false);
+                removeSuitEffect(player, MobEffects.INVISIBILITY);
+            } else {
+                if (!creative) {
+                    next = next.withEnergy(next.energy() - 2);
+                }
+                if (player.tickCount % 10 == 0 || !player.hasEffect(MobEffects.INVISIBILITY)) {
+                    player.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 30, 0, true, false, false));
+                }
+            }
+        }
+
+        if (data.has(SuitModule.VISOR) && player.tickCount % 20 == 0) {
+            player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 400, 0, true, false, false));
+        }
+        gear.setSuit(next);
+    }
+
+    private static void setFlight(ServerPlayer player, boolean enabled) {
+        AttributeInstance attribute = player.getAttribute(NeoForgeMod.CREATIVE_FLIGHT);
+        if (attribute == null) {
+            return;
+        }
+        boolean present = attribute.getModifier(IronMod.id("suit_flight")) != null;
+        if (enabled && !present) {
+            attribute.addOrUpdateTransientModifier(new AttributeModifier(
+                    IronMod.id("suit_flight"), 1.0, AttributeModifier.Operation.ADD_VALUE));
+        } else if (!enabled && present) {
+            attribute.removeModifier(IronMod.id("suit_flight"));
+        }
+    }
+
+    /** Quita solo los efectos puestos por el traje (ambientales), no los de pociones. */
+    private static void removeSuitEffect(ServerPlayer player, Holder<MobEffect> effect) {
+        MobEffectInstance instance = player.getEffect(effect);
+        if (instance != null && instance.isAmbient() && instance.getDuration() <= 400) {
+            player.removeEffect(effect);
+        }
+    }
+
+    // ------------------------------------------------------------------ armas y sigilo
+
+    public static void toggleStealth(ServerPlayer player) {
+        PlayerGear gear = gear(player);
+        SuitData data = gear.suit();
+        if (data == null || !data.has(SuitModule.STEALTH_DRONE)) {
+            message(player, "no_drone");
+            return;
+        }
+        gear.setStealth(!gear.stealth());
+        if (!gear.stealth()) {
+            removeSuitEffect(player, MobEffects.INVISIBILITY);
+        }
+        sound(player, gear.stealth() ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE, 0.5F, 1.8F);
+    }
+
+    public static void breakStealth(ServerPlayer player) {
+        PlayerGear gear = gear(player);
+        if (gear.stealth()) {
+            gear.setStealth(false);
+            removeSuitEffect(player, MobEffects.INVISIBILITY);
+        }
+    }
+
+    /** Tecla de disparo: usa el blaster del traje o, si no hay, la pulsera. */
+    public static void fire(ServerPlayer player) {
+        if (player.isSpectator() || !player.isAlive()) {
+            return;
+        }
+        PlayerGear gear = gear(player);
+        SuitData data = gear.suit();
+        if (data != null && data.hasBlaster()) {
+            fireSuit(player, gear, data);
+            return;
+        }
+        if (isBracelet(player.getMainHandItem())) {
+            fireBracelet(player, player.getMainHandItem());
+        } else if (isBracelet(player.getOffhandItem())) {
+            fireBracelet(player, player.getOffhandItem());
+        } else if (isBracelet(gear.artifact()) && (gear.gauntlet() || data != null)) {
+            fireBracelet(player, gear.artifact());
+        }
+    }
+
+    private static void fireSuit(ServerPlayer player, PlayerGear gear, SuitData data) {
+        long time = player.level().getGameTime();
+        if (time < gear.nextShot()) {
+            return;
+        }
+        boolean heavy = data.has(SuitModule.HEAVY_BLASTER);
+        int cost = heavy ? 120 : 40;
+        if (!player.isCreative()) {
+            if (data.energy() < cost) {
+                sound(player, SoundEvents.IRON_TRAPDOOR_CLOSE, 0.5F, 2.0F);
+                message(player, "no_energy");
+                return;
+            }
+            gear.setSuit(data.withEnergy(data.energy() - cost));
+        }
+        gear.setNextShot(time + (heavy ? 24 : 8));
+        breakStealth(player);
+        beam(player, 40, heavy ? 12F : 6F, heavy ? 1.2 : 0.3,
+                heavy ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.END_ROD);
+        sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 1.0F, heavy ? 0.6F : 1.5F);
+    }
+
+    public static void fireBracelet(ServerPlayer player, ItemStack bracelet) {
+        PlayerGear gear = gear(player);
+        long time = player.level().getGameTime();
+        if (time < gear.nextShot() || player.isSpectator() || !isBracelet(bracelet)) {
+            return;
+        }
+        if (!player.isCreative()) {
+            int charge = ArcBraceletItem.charge(bracelet);
+            if (charge < ArcBraceletItem.SHOT_COST) {
+                sound(player, SoundEvents.IRON_TRAPDOOR_CLOSE, 0.5F, 2.0F);
+                message(player, "no_energy");
+                return;
+            }
+            ArcBraceletItem.setCharge(bracelet, charge - ArcBraceletItem.SHOT_COST);
+            gear.markDirty();
+        }
+        gear.setNextShot(time + 12);
+        breakStealth(player);
+        beam(player, 24, 5F, 0.2, ParticleTypes.ELECTRIC_SPARK);
+        sound(player, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.4F, 1.8F);
+    }
+
+    private static void beam(ServerPlayer player, double range, float damage, double knockback,
+                             ParticleOptions particle) {
+        ServerLevel level = (ServerLevel) player.level();
+        Vec3 eye = player.getEyePosition();
+        Vec3 look = player.getLookAngle();
+        Vec3 end = eye.add(look.scale(range));
+        BlockHitResult blockHit = level.clip(new ClipContext(eye, end,
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+        if (blockHit.getType() != HitResult.Type.MISS) {
+            end = blockHit.getLocation();
+        }
+        EntityHitResult entityHit = ProjectileUtil.getEntityHitResult(level, player, eye, end,
+                new AABB(eye, end).inflate(1.0),
+                entity -> entity instanceof LivingEntity && entity.isAlive() && !entity.isSpectator());
+        if (entityHit != null) {
+            Entity target = entityHit.getEntity();
+            end = target.getBoundingBox().getCenter();
+            if (target.hurt(level.damageSources().playerAttack(player), damage)
+                    && target instanceof LivingEntity living) {
+                living.knockback(knockback, -look.x, -look.z);
+            }
+        }
+
+        Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
+        Vec3 start = eye.add(look.scale(0.7)).add(right.scale(0.35)).add(0, -0.3, 0);
+        Vec3 line = end.subtract(start);
+        int steps = Math.max(1, (int) (line.length() * 3));
+        for (int i = 0; i <= steps; i++) {
+            Vec3 point = start.add(line.scale((double) i / steps));
+            level.sendParticles(particle, point.x, point.y, point.z, 1, 0.01, 0.01, 0.01, 0.0);
+        }
+    }
+
+    // ------------------------------------------------------------------ utilidades
+
+    public static GearSyncPayload snapshot(ServerPlayer player) {
+        PlayerGear gear = gear(player);
+        return new GearSyncPayload(player.getId(), gear.artifact().copy(), gear.gauntlet(), gear.stealth(),
+                java.util.Optional.ofNullable(gear.suit()));
+    }
+
+    public static void sync(ServerPlayer player) {
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, snapshot(player));
+    }
+
+    private static void giveOrDrop(ServerPlayer player, ItemStack stack) {
+        if (!player.getInventory().add(stack)) {
+            player.drop(stack, false);
+        }
+    }
+
+    private static void message(ServerPlayer player, String key) {
+        player.displayClientMessage(Component.translatable("message.ironmod." + key), true);
+    }
+
+    private static void sound(ServerPlayer player, SoundEvent event, float volume, float pitch) {
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), event,
+                SoundSource.PLAYERS, volume, pitch);
+    }
+
+    private static void particles(ServerPlayer player, ParticleOptions particle, int count) {
+        ((ServerLevel) player.level()).sendParticles(particle,
+                player.getX(), player.getY() + 1.0, player.getZ(), count, 0.3, 0.6, 0.3, 0.02);
+    }
+
+    private SuitManager() {
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ironmod:block/repair_table"
+    },
+    "facing=east": {
+      "model": "ironmod:block/repair_table",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ironmod:block/repair_table",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ironmod:block/repair_table",
+      "y": 270
+    }
+  }
+}

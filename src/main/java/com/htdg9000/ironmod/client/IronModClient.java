@@ -1,0 +1,101 @@
+package com.htdg9000.ironmod.client;
+
+import com.htdg9000.ironmod.IronMod;
+import com.htdg9000.ironmod.item.SuitCaseItem;
+import com.htdg9000.ironmod.network.ClientGearState;
+import com.htdg9000.ironmod.ponder.ModPonderPlugin;
+import com.htdg9000.ironmod.registry.ModBlockEntities;
+import com.htdg9000.ironmod.registry.ModContent;
+import com.htdg9000.ironmod.registry.ModItems;
+import com.htdg9000.ironmod.suit.SuitData;
+import com.htdg9000.ironmod.suit.SuitManager;
+import net.createmod.ponder.foundation.PonderIndex;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.RenderArmEvent;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
+import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+@Mod(value = IronMod.MODID, dist = Dist.CLIENT)
+public class IronModClient {
+    public IronModClient(IEventBus modBus) {
+        modBus.addListener(FMLClientSetupEvent.class,
+                event -> event.enqueueWork(() -> PonderIndex.addPlugin(new ModPonderPlugin())));
+        modBus.addListener(RegisterKeyMappingsEvent.class, ClientInput::registerKeys);
+        modBus.addListener(RegisterMenuScreensEvent.class, event -> {
+            event.register(ModContent.STATION_MENU.get(), SuitStationScreen::new);
+            event.register(ModContent.GEAR_MENU.get(), GearScreen::new);
+        });
+        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, event ->
+                event.registerBlockEntityRenderer(ModBlockEntities.REPAIR_TABLE.get(), RepairTableRenderer::new));
+        modBus.addListener(EntityRenderersEvent.AddLayers.class, IronModClient::addLayers);
+        modBus.addListener(ModelEvent.RegisterAdditional.class, event -> {
+            event.register(GearModels.GAUNTLET);
+            event.register(GearModels.REPAIR_ARM);
+        });
+        modBus.addListener(RegisterColorHandlersEvent.Item.class, IronModClient::itemColors);
+        modBus.addListener(RegisterClientExtensionsEvent.class, IronModClient::armorColors);
+        modBus.addListener(RegisterGuiLayersEvent.class,
+                event -> event.registerAboveAll(IronMod.id("suit_hud"), SuitHud::render));
+
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, ClientInput::tick);
+        NeoForge.EVENT_BUS.addListener(ScreenEvent.Init.Post.class, ClientInput::addInventoryButton);
+        NeoForge.EVENT_BUS.addListener(ScreenEvent.Render.Pre.class, ClientInput::moveInventoryButton);
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> ClientGearState.clear());
+        NeoForge.EVENT_BUS.addListener(RenderPlayerEvent.Pre.class, GearModels::hideStealthedPlayer);
+        NeoForge.EVENT_BUS.addListener(RenderArmEvent.class, GearModels::renderFirstPerson);
+    }
+
+    private static void addLayers(EntityRenderersEvent.AddLayers event) {
+        for (PlayerSkin.Model skin : event.getSkins()) {
+            EntityRenderer<? extends Player> renderer = event.getSkin(skin);
+            if (renderer instanceof PlayerRenderer playerRenderer) {
+                playerRenderer.addLayer(new SuitGearLayer(playerRenderer));
+            }
+        }
+    }
+
+    private static void itemColors(RegisterColorHandlersEvent.Item event) {
+        event.register((stack, layer) -> {
+            SuitData data = SuitCaseItem.data(stack);
+            return layer >= 0 && layer < SuitData.ZONES ? 0xFF000000 | data.color(1, layer) : 0xFFFFFFFF;
+        }, ModItems.SUIT_CASE.get(), ModItems.SUIT_HELMET.get(), ModItems.SUIT_CHESTPLATE.get(),
+                ModItems.SUIT_LEGGINGS.get(), ModItems.SUIT_BOOTS.get());
+    }
+
+    private static void armorColors(RegisterClientExtensionsEvent event) {
+        event.registerItem(new IClientItemExtensions() {
+            @Override
+            public int getArmorLayerTintColor(ItemStack stack, LivingEntity entity, ArmorMaterial.Layer layer,
+                                              int layerIdx, int fallbackColor) {
+                if (stack.getItem() instanceof ArmorItem armor && layerIdx < SuitData.ZONES) {
+                    int piece = SuitManager.pieceIndex(armor.getEquipmentSlot());
+                    return 0xFF000000 | SuitCaseItem.data(stack).color(piece, layerIdx);
+                }
+                return 0xFFFFFFFF;
+            }
+        }, ModItems.SUIT_HELMET.get(), ModItems.SUIT_CHESTPLATE.get(),
+                ModItems.SUIT_LEGGINGS.get(), ModItems.SUIT_BOOTS.get());
+    }
+}

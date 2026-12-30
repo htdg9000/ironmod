@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "ironmod:block/suit_station"
+    },
+    "facing=east": {
+      "model": "ironmod:block/suit_station",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "ironmod:block/suit_station",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "ironmod:block/suit_station",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,52 @@
+package com.htdg9000.ironmod.network;
+
+import com.htdg9000.ironmod.menu.GearContainer;
+import com.htdg9000.ironmod.menu.GearMenu;
+import com.htdg9000.ironmod.menu.SuitStationMenu;
+import com.htdg9000.ironmod.suit.SuitManager;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+public final class ModNetwork {
+    public static void register(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar("1");
+        registrar.playToServer(ActionPayload.TYPE, ActionPayload.STREAM_CODEC, ModNetwork::onAction);
+        registrar.playToServer(ColorPayload.TYPE, ColorPayload.STREAM_CODEC, ModNetwork::onColor);
+        registrar.playToClient(GearSyncPayload.TYPE, GearSyncPayload.STREAM_CODEC,
+                (payload, context) -> ClientGearState.update(payload));
+    }
+
+    private static void onAction(ActionPayload payload, IPayloadContext context) {
+        if (!(context.player() instanceof ServerPlayer player)) {
+            return;
+        }
+        switch (payload.action()) {
+            case ACTIVATE -> SuitManager.activate(player);
+            case FIRE -> SuitManager.fire(player);
+            case STEALTH -> SuitManager.toggleStealth(player);
+            case OPEN_GEAR -> {
+                if (player.isAlive() && !player.isSpectator()) {
+                    player.openMenu(new SimpleMenuProvider(
+                            (id, inventory, p) -> new GearMenu(id, inventory, new GearContainer(player)),
+                            Component.translatable("gui.ironmod.gear")));
+                }
+            }
+        }
+    }
+
+    private static void onColor(ColorPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player
+                && player.containerMenu instanceof SuitStationMenu menu
+                && menu.containerId == payload.containerId()
+                && menu.stillValid(player)) {
+            menu.paint(payload.piece(), payload.zone(), payload.color());
+        }
+    }
+
+    private ModNetwork() {
+    }
+}

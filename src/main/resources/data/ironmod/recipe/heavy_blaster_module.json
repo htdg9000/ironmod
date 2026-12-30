@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "BEB",
+    "BXB",
+    "BEB"
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "E": {
+      "item": "create:electron_tube"
+    },
+    "X": {
+      "item": "ironmod:blaster_module"
+    }
+  },
+  "result": {
+    "id": "ironmod:heavy_blaster_module",
+    "count": 1
+  }
+}

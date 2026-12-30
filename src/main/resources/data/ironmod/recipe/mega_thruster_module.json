@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "BPB",
+    "BXB",
+    "F F"
+  ],
+  "key": {
+    "B": {
+      "item": "create:brass_sheet"
+    },
+    "P": {
+      "item": "create:precision_mechanism"
+    },
+    "X": {
+      "item": "ironmod:thruster_module"
+    },
+    "F": {
+      "item": "minecraft:blaze_rod"
+    }
+  },
+  "result": {
+    "id": "ironmod:mega_thruster_module",
+    "count": 1
+  }
+}

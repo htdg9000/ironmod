@@ -1,7 +1,7 @@
 # ironmod
 
 Addon de [Create](https://modrinth.com/mod/create) con trajes mecánicos modulares.
-Primera versión (0.1.0): el traje de maletín y la pulsera de rayos.
+Versión 0.2.0: el traje de maletín y la pulsera de rayos.
 
 ## Requisitos
 
@@ -50,5 +50,7 @@ Todo está en la pestaña creativa **Iron Mod**.
 
 Las texturas, modelos, recetas, idiomas y escenas de Ponder se generan con
 `python3 tools/gen_assets.py` (necesita Pillow). Edita ese archivo, no los generados.
+El modelo 3D y las texturas del traje están en `tools/suit_art.py`; para verlo sin abrir el juego:
+`python3 tools/preview_suit.py traje.png`.
 
 La estructura del proyecto parte de la plantilla MDK de NeoForge (`TEMPLATE_LICENSE.txt`).

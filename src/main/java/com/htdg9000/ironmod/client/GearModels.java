@@ -55,8 +55,14 @@ public final class GearModels {
 
     public static void renderFirstPerson(RenderArmEvent event) {
         GearSyncPayload state = ClientGearState.get(event.getPlayer().getId());
-        if (event.getArm() != HumanoidArm.RIGHT || state == null || state.stealth()
-                || (!state.gauntlet() && state.suit().isEmpty())) {
+        if (state != null && state.stealth()) {
+            return;
+        }
+        if (SuitModels.renderArm(event.getPlayer(), event.getArm(), event.getPoseStack(),
+                event.getMultiBufferSource(), event.getPackedLight())) {
+            return;
+        }
+        if (event.getArm() != HumanoidArm.RIGHT || state == null || !state.gauntlet()) {
             return;
         }
         PoseStack pose = event.getPoseStack();

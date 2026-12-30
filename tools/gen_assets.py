@@ -12,6 +12,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+import suit_art
+
 RES = Path(__file__).resolve().parent.parent / "src/main/resources"
 ASSETS = RES / "assets/ironmod"
 DATA = RES / "data"
@@ -33,115 +35,9 @@ def gray(v, a=255):
 
 
 # ---------------------------------------------------------------- armadura
-def faces(u, v, w, h, d):
-    """Desplegado UV de una caja de Minecraft."""
-    return {
-        "top": (u + d, v, w, d), "bottom": (u + d + w, v, w, d),
-        "right": (u, v + d, d, h), "front": (u + d, v + d, w, h),
-        "left": (u + d + w, v + d, d, h), "back": (u + 2 * d + w, v + d, w, h),
-    }
-
-
-HEAD = faces(0, 0, 8, 8, 8)
-BODY = faces(16, 16, 8, 12, 4)
-ARM = faces(40, 16, 4, 12, 4)
-LEG = faces(0, 16, 4, 12, 4)
-
-
-class Layer:
-    def __init__(self):
-        self.image = Image.new("RGBA", (64, 32), CLEAR)
-
-    def rect(self, face, x, y, w, h, color):
-        fx, fy, fw, fh = face
-        for i in range(max(0, x), min(fw, x + w)):
-            for j in range(max(0, y), min(fh, y + h)):
-                self.image.putpixel((fx + i, fy + j), color)
-
-    def plate(self, face, y0=0, y1=None, base=214):
-        """Placa con bisel: borde claro arriba y oscuro abajo."""
-        _, _, w, h = face
-        y1 = h if y1 is None else y1
-        self.rect(face, 0, y0, w, y1 - y0, gray(base))
-        self.rect(face, 0, y0, w, 1, gray(min(255, base + 30)))
-        self.rect(face, 0, y1 - 1, w, 1, gray(base - 50))
-        self.rect(face, 0, y0, 1, y1 - y0, gray(base - 22))
-        self.rect(face, w - 1, y0, 1, y1 - y0, gray(base - 34))
-
-
-SIDES = ("front", "back", "left", "right")
-
-
-def armor_layer_1():
-    p, s, l = Layer(), Layer(), Layer()
-    # Casco: placas, cresta, gafas cuadradas y rejilla
-    for name, face in HEAD.items():
-        if name != "bottom":
-            p.plate(face)
-    s.rect(HEAD["top"], 3, 0, 2, 8, gray(225))
-    s.rect(HEAD["front"], 3, 0, 2, 2, gray(225))
-    for x in (0, 4):
-        s.rect(HEAD["front"], x, 2, 4, 4, gray(150))
-        l.rect(HEAD["front"], x + 1, 3, 2, 2, gray(255))
-    for x in (2, 4):
-        s.rect(HEAD["front"], x, 6, 1, 2, gray(120))
-    for side in ("left", "right"):
-        s.rect(HEAD[side], 2, 2, 4, 4, gray(170))
-        s.rect(HEAD[side], 3, 3, 2, 2, gray(235))
-    for y in (3, 5):
-        s.rect(HEAD["back"], 1, y, 6, 1, gray(140))
-    # Torso: cuello, cinturon, manometro y deposito trasero
-    for name in SIDES + ("top",):
-        p.plate(BODY[name])
-    s.rect(BODY["front"], 0, 0, 8, 1, gray(200))
-    s.rect(BODY["front"], 1, 1, 1, 8, gray(150))
-    s.rect(BODY["front"], 6, 1, 1, 8, gray(150))
-    s.rect(BODY["front"], 2, 2, 4, 5, gray(130))
-    l.rect(BODY["front"], 3, 3, 2, 3, gray(255))
-    s.rect(BODY["front"], 0, 9, 8, 2, gray(160))
-    s.rect(BODY["front"], 3, 9, 2, 2, gray(245))
-    s.rect(BODY["back"], 1, 1, 6, 8, gray(150))
-    s.rect(BODY["back"], 2, 2, 1, 6, gray(220))
-    s.rect(BODY["back"], 5, 2, 1, 6, gray(220))
-    l.rect(BODY["back"], 3, 3, 2, 1, gray(255))
-    # Brazos: hombrera, codo y emisor en la palma
-    for name in SIDES + ("top", "bottom"):
-        p.plate(ARM[name])
-    for name in SIDES:
-        s.rect(ARM[name], 0, 3, 4, 1, gray(165))
-        s.rect(ARM[name], 0, 6, 4, 2, gray(130))
-        s.rect(ARM[name], 0, 9, 4, 1, gray(200))
-    s.rect(ARM["top"], 1, 1, 2, 2, gray(230))
-    l.rect(ARM["bottom"], 1, 1, 2, 2, gray(255))
-    # Botas
-    for name in SIDES:
-        p.plate(LEG[name], 6, 12)
-        s.rect(LEG[name], 0, 6, 4, 1, gray(170))
-        s.rect(LEG[name], 0, 11, 4, 1, gray(120))
-    p.plate(LEG["bottom"])
-    l.rect(LEG["bottom"], 1, 1, 2, 2, gray(255))
-    l.rect(LEG["back"], 1, 9, 2, 1, gray(255))
-    return p, s, l
-
-
-def armor_layer_2():
-    p, s, l = Layer(), Layer(), Layer()
-    for name in SIDES:
-        p.plate(BODY[name], 7, 12)
-        s.rect(BODY[name], 0, 7, 8 if name in ("front", "back") else 4, 2, gray(160))
-        p.plate(LEG[name], 0, 10)
-        s.rect(LEG[name], 0, 4, 4, 2, gray(135))
-    s.rect(BODY["front"], 3, 7, 2, 2, gray(240))
-    s.rect(LEG["front"], 1, 4, 2, 2, gray(230))
-    for side in ("left", "right"):
-        l.rect(LEG[side], 1, 1, 1, 3, gray(255))
-    return p, s, l
-
-
 def armor():
-    for number, layers in ((1, armor_layer_1()), (2, armor_layer_2())):
-        for suffix, layer in zip(("primary", "secondary", "lights"), layers):
-            save(layer.image, ASSETS / f"textures/models/armor/suit_layer_{number}_{suffix}.png")
+    # Modelo 3D, texturas y SuitModelLayers.java salen de suit_art.py
+    suit_art.write(ASSETS, RES.parent / "java/com/htdg9000/ironmod/client/SuitModelLayers.java")
 
 
 # ---------------------------------------------------------------- objetos
@@ -158,22 +54,11 @@ def item_model(name, *layers):
 
 
 def case_textures():
-    body, d = canvas()
-    d.rectangle([1, 5, 14, 13], fill=gray(205), outline=gray(120))
-    d.line([2, 6, 13, 6], fill=gray(245))
-    d.line([2, 9, 13, 9], fill=gray(160))
-    trim, d = canvas()
-    d.rectangle([5, 2, 10, 4], outline=gray(190))
-    for x, y in ((1, 5), (13, 5), (1, 12), (13, 12)):
-        d.rectangle([x, y, x + 1, y + 1], fill=gray(235))
-    d.rectangle([3, 8, 4, 10], fill=gray(230))
-    d.rectangle([11, 8, 12, 10], fill=gray(230))
-    lights, d = canvas()
-    d.rectangle([7, 10, 8, 11], fill=gray(255))
-    for name, image in (("suit_case_primary", body), ("suit_case_secondary", trim),
-                        ("suit_case_lights", lights)):
-        save(image, ASSETS / f"textures/item/{name}.png")
-    layers = ("suit_case_primary", "suit_case_secondary", "suit_case_lights")
+    images = suit_art.icon()
+    layers = []
+    for zone, suffix in (("P", "primary"), ("S", "secondary"), ("L", "lights"), ("B", "base")):
+        layers.append(f"suit_case_{suffix}")
+        save(images[zone], ASSETS / f"textures/item/suit_case_{suffix}.png")
     item_model("suit_case", *layers)
     for piece in ("helmet", "chestplate", "leggings", "boots"):
         item_model(f"suit_{piece}", *layers)

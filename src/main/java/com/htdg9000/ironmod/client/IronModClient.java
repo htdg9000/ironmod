@@ -10,9 +10,11 @@ import com.htdg9000.ironmod.registry.ModItems;
 import com.htdg9000.ironmod.suit.SuitData;
 import com.htdg9000.ironmod.suit.SuitManager;
 import net.createmod.ponder.foundation.PonderIndex;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
@@ -49,6 +51,7 @@ public class IronModClient {
         });
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, event ->
                 event.registerBlockEntityRenderer(ModBlockEntities.REPAIR_TABLE.get(), RepairTableRenderer::new));
+        modBus.addListener(EntityRenderersEvent.RegisterLayerDefinitions.class, SuitModels::registerLayers);
         modBus.addListener(EntityRenderersEvent.AddLayers.class, IronModClient::addLayers);
         modBus.addListener(ModelEvent.RegisterAdditional.class, event -> {
             event.register(GearModels.GAUNTLET);
@@ -68,6 +71,7 @@ public class IronModClient {
     }
 
     private static void addLayers(EntityRenderersEvent.AddLayers event) {
+        SuitModels.reload();
         for (PlayerSkin.Model skin : event.getSkins()) {
             EntityRenderer<? extends Player> renderer = event.getSkin(skin);
             if (renderer instanceof PlayerRenderer playerRenderer) {
@@ -86,6 +90,12 @@ public class IronModClient {
 
     private static void armorColors(RegisterClientExtensionsEvent event) {
         event.registerItem(new IClientItemExtensions() {
+            @Override
+            public HumanoidModel<?> getHumanoidArmorModel(LivingEntity entity, ItemStack stack, EquipmentSlot slot,
+                                                          HumanoidModel<?> original) {
+                return SuitModels.get(entity, stack, slot);
+            }
+
             @Override
             public int getArmorLayerTintColor(ItemStack stack, LivingEntity entity, ArmorMaterial.Layer layer,
                                               int layerIdx, int fallbackColor) {

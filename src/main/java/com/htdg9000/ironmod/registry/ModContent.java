@@ -69,7 +69,9 @@ public final class ModContent {
                     // El orden de las capas coincide con las zonas de color
                     List.of(new ArmorMaterial.Layer(IronMod.id("suit"), "_primary", false),
                             new ArmorMaterial.Layer(IronMod.id("suit"), "_secondary", false),
-                            new ArmorMaterial.Layer(IronMod.id("suit"), "_lights", false)),
+                            new ArmorMaterial.Layer(IronMod.id("suit"), "_lights", false),
+                            // Fondo oscuro, sin tinte
+                            new ArmorMaterial.Layer(IronMod.id("suit"), "_base", false)),
                     2.0F,
                     0.0F));
 

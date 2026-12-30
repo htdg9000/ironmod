@@ -1,0 +1,209 @@
+package com.htdg9000.ironmod.test;
+
+import com.htdg9000.ironmod.IronMod;
+import com.htdg9000.ironmod.block.RepairTableBlockEntity;
+import com.htdg9000.ironmod.block.SuitStationBlockEntity;
+import com.htdg9000.ironmod.client.GearScreen;
+import com.htdg9000.ironmod.client.SuitStationScreen;
+import com.htdg9000.ironmod.item.SuitCaseItem;
+import com.htdg9000.ironmod.network.ActionPayload;
+import com.htdg9000.ironmod.network.ClientGearState;
+import com.htdg9000.ironmod.registry.ModBlocks;
+import com.htdg9000.ironmod.registry.ModItems;
+import com.htdg9000.ironmod.suit.SuitData;
+import com.htdg9000.ironmod.suit.SuitManager;
+import com.htdg9000.ironmod.suit.SuitModule;
+import net.createmod.ponder.foundation.PonderScene;
+import net.createmod.ponder.foundation.ui.PonderUI;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Queue;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+
+/**
+ * Recorre el juego solo (./gradlew runClientSmoke): crea un mundo, se pone el traje, abre las
+ * pantallas y reproduce los ponders. Escribe "SMOKE OK" si nada falla.
+ */
+@EventBusSubscriber(modid = IronMod.MODID, value = Dist.CLIENT)
+public final class ClientSmokeTest {
+    private static final boolean ENABLED = Boolean.getBoolean("ironmod.smoke");
+
+    /** Un paso: hace algo y espera a que se cumpla la condicion. */
+    private record Step(String name, Runnable action, BooleanSupplier done, int minTicks, int maxTicks) {
+    }
+
+    private static final Queue<Step> STEPS = new ArrayDeque<>();
+    private static Step current;
+    private static int ticks;
+    private static boolean finished;
+    private static BlockPos station;
+
+    @SubscribeEvent
+    public static void onTick(ClientTickEvent.Post event) {
+        if (!ENABLED || finished) {
+            return;
+        }
+        try {
+            if (STEPS.isEmpty() && current == null) {
+                plan(Minecraft.getInstance());
+            }
+            if (current == null) {
+                current = STEPS.poll();
+                ticks = 0;
+                IronMod.LOGGER.info("SMOKE paso: {}", current.name());
+                current.action().run();
+            }
+            ticks++;
+            if (ticks >= current.minTicks() && current.done().getAsBoolean()) {
+                current = null;
+            } else if (ticks > current.maxTicks()) {
+                throw new IllegalStateException("tiempo agotado en '" + current.name() + "', pantalla: "
+                        + Minecraft.getInstance().screen);
+            }
+        } catch (Throwable error) {
+            IronMod.LOGGER.error("SMOKE FALLO", error);
+            Runtime.getRuntime().halt(1);
+        }
+    }
+
+    private static void step(String name, Runnable action, BooleanSupplier done, int minTicks, int maxTicks) {
+        STEPS.add(new Step(name, action, done, minTicks, maxTicks));
+    }
+
+    private static void pause(String name, int time, Runnable action) {
+        step(name, action, () -> true, time, time + 1);
+    }
+
+    private static void check(boolean condition, String message) {
+        if (!condition) {
+            throw new IllegalStateException(message);
+        }
+    }
+
+    private static void onServer(Consumer<ServerPlayer> action) {
+        MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+        server.execute(() -> {
+            try {
+                action.accept(server.getPlayerList().getPlayers().get(0));
+            } catch (Throwable error) {
+                IronMod.LOGGER.error("SMOKE FALLO en el servidor", error);
+                Runtime.getRuntime().halt(1);
+            }
+        });
+    }
+
+    private static void plan(Minecraft mc) {
+        step("menu principal", () -> { },
+                () -> mc.screen instanceof TitleScreen && mc.getOverlay() == null, 40, 4000);
+        step("crear mundo", () -> mc.createWorldOpenFlows().createFreshLevel("smoke",
+                        new LevelSettings("smoke", GameType.SURVIVAL, false, Difficulty.PEACEFUL, true,
+                                new GameRules(), WorldDataConfiguration.DEFAULT),
+                        new WorldOptions(0L, false, false),
+                        access -> access.registryOrThrow(Registries.WORLD_PRESET)
+                                .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                        mc.screen),
+                () -> mc.player != null && mc.screen == null && mc.getOverlay() == null, 100, 4000);
+
+        pause("ponerse el traje", 60, () -> onServer(player -> {
+            List<String> modules = new ArrayList<>(List.of("", "", "", "", ""));
+            for (SuitModule module : List.of(SuitModule.VISOR, SuitModule.PLATING, SuitModule.STEALTH_DRONE,
+                    SuitModule.HEAVY_BLASTER, SuitModule.MEGA_THRUSTER)) {
+                modules.set(module.slot().ordinal(), module.key());
+            }
+            ServerLevel level = player.serverLevel();
+            station = player.blockPosition().relative(Direction.SOUTH, 3);
+            level.setBlockAndUpdate(station, ModBlocks.SUIT_STATION.get().defaultBlockState());
+            BlockPos table = station.east(2);
+            level.setBlockAndUpdate(table, ModBlocks.REPAIR_TABLE.get().defaultBlockState());
+            ((RepairTableBlockEntity) level.getBlockEntity(table))
+                    .setStored(SuitCaseItem.create(SuitData.createDefault()));
+            player.setItemInHand(InteractionHand.MAIN_HAND,
+                    SuitCaseItem.create(SuitData.createDefault().withModules(modules)));
+            check(SuitManager.deploy(player, InteractionHand.MAIN_HAND), "no se desplego");
+        }));
+        pause("comprobar traje en el cliente", 20, () -> {
+            check(mc.player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.SUIT_CHESTPLATE.get()), "sin pechera");
+            check(ClientGearState.get(mc.player.getId()) != null, "no llego el estado del traje");
+        });
+        pause("vista por detras", 60, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        pause("vista de frente", 60, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        pause("disparo", 30, () -> onServer(SuitManager::fire));
+        pause("sigilo", 40, () -> onServer(SuitManager::toggleStealth));
+        pause("sin sigilo", 20, () -> onServer(SuitManager::toggleStealth));
+        pause("primera persona", 40, () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+        pause("guardar traje", 20, () -> onServer(SuitManager::retract));
+
+        step("abrir estacion", () -> onServer(player -> {
+                    player.serverLevel().getBlockState(station).useWithoutItem(player.serverLevel(), player,
+                            new BlockHitResult(Vec3.atCenterOf(station), Direction.UP, station, false));
+                    ((SuitStationBlockEntity) player.serverLevel().getBlockEntity(station)).container()
+                            .setItem(0, SuitCaseItem.create(SuitData.createDefault()
+                                    .withModules(List.of("visor", "", "stealth_drone", "", ""))));
+                }),
+                () -> mc.screen instanceof SuitStationScreen, 40, 400);
+        pause("pulsar botones de la estacion", 40, () -> {
+            List<Button> buttons = mc.screen.children().stream()
+                    .filter(Button.class::isInstance).map(Button.class::cast).toList();
+            IronMod.LOGGER.info("SMOKE botones: {}", buttons.size());
+            buttons.forEach(Button::onPress);
+        });
+        pause("cerrar estacion", 20, () -> mc.player.closeContainer());
+
+        step("abrir ranura de artefacto",
+                () -> PacketDistributor.sendToServer(new ActionPayload(ActionPayload.Action.OPEN_GEAR)),
+                () -> mc.screen instanceof GearScreen, 20, 400);
+        pause("cerrar ranura", 20, () -> mc.player.closeContainer());
+        pause("inventario con boton", 30, () -> mc.setScreen(new InventoryScreen(mc.player)));
+        pause("cerrar inventario", 10, () -> mc.setScreen(null));
+
+        for (String id : List.of("suit_case", "suit_station", "repair_table")) {
+            ResourceLocation item = IronMod.id(id);
+            step("ponder " + id, () -> {
+                        mc.setScreen(PonderUI.of(item));
+                        PonderScene scene = ((PonderUI) mc.screen).getActiveScene();
+                        check(IronMod.MODID.equals(scene.getId().getNamespace()), "escena inesperada " + scene.getId());
+                    },
+                    () -> ((PonderUI) mc.screen).getActiveScene().isFinished(), 40, 2400);
+            pause("cerrar ponder " + id, 10, () -> mc.setScreen(null));
+        }
+        pause("fin", 10, () -> {
+            IronMod.LOGGER.info("SMOKE OK");
+            finished = true;
+            mc.stop();
+        });
+    }
+
+    private ClientSmokeTest() {
+    }
+}

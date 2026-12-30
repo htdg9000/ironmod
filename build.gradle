@@ -39,6 +39,11 @@ neoForge {
             type = 'gameTestServer'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
+        clientSmoke {
+            client()
+            systemProperty 'ironmod.smoke', 'true'
+            gameDirectory = file('run/smoke')
+        }
     }
 
     mods {
@@ -75,4 +80,10 @@ neoForge.ideSyncTask generateModMetadata
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+}
+
+// Las pruebas no van dentro del .jar que se publica
+tasks.named('jar') {
+    exclude 'com/htdg9000/ironmod/test/**'
+    exclude 'data/ironmod/structure/empty.nbt'
 }

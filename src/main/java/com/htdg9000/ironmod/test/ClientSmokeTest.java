@@ -13,6 +13,7 @@ import com.htdg9000.ironmod.registry.ModItems;
 import com.htdg9000.ironmod.suit.SuitData;
 import com.htdg9000.ironmod.suit.SuitManager;
 import com.htdg9000.ironmod.suit.SuitModule;
+import com.mojang.logging.LogUtils;
 import net.createmod.ponder.foundation.PonderScene;
 import net.createmod.ponder.foundation.ui.PonderUI;
 import net.minecraft.client.CameraType;
@@ -43,6 +44,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.slf4j.Logger;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -57,6 +59,7 @@ import java.util.function.Consumer;
  */
 @EventBusSubscriber(modid = IronMod.MODID, value = Dist.CLIENT)
 public final class ClientSmokeTest {
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final boolean ENABLED = Boolean.getBoolean("ironmod.smoke");
 
     /** Un paso: hace algo y espera a que se cumpla la condicion. */
@@ -81,7 +84,7 @@ public final class ClientSmokeTest {
             if (current == null) {
                 current = STEPS.poll();
                 ticks = 0;
-                IronMod.LOGGER.info("SMOKE paso: {}", current.name());
+                LOGGER.info("SMOKE paso: {}", current.name());
                 current.action().run();
             }
             ticks++;
@@ -92,7 +95,7 @@ public final class ClientSmokeTest {
                         + Minecraft.getInstance().screen);
             }
         } catch (Throwable error) {
-            IronMod.LOGGER.error("SMOKE FALLO", error);
+            LOGGER.error("SMOKE FALLO", error);
             Runtime.getRuntime().halt(1);
         }
     }
@@ -117,7 +120,7 @@ public final class ClientSmokeTest {
             try {
                 action.accept(server.getPlayerList().getPlayers().get(0));
             } catch (Throwable error) {
-                IronMod.LOGGER.error("SMOKE FALLO en el servidor", error);
+                LOGGER.error("SMOKE FALLO en el servidor", error);
                 Runtime.getRuntime().halt(1);
             }
         });
@@ -175,7 +178,7 @@ public final class ClientSmokeTest {
         pause("pulsar botones de la estacion", 40, () -> {
             List<Button> buttons = mc.screen.children().stream()
                     .filter(Button.class::isInstance).map(Button.class::cast).toList();
-            IronMod.LOGGER.info("SMOKE botones: {}", buttons.size());
+            LOGGER.info("SMOKE botones: {}", buttons.size());
             buttons.forEach(Button::onPress);
         });
         pause("cerrar estacion", 20, () -> mc.player.closeContainer());
@@ -198,7 +201,7 @@ public final class ClientSmokeTest {
             pause("cerrar ponder " + id, 10, () -> mc.setScreen(null));
         }
         pause("fin", 10, () -> {
-            IronMod.LOGGER.info("SMOKE OK");
+            LOGGER.info("SMOKE OK");
             finished = true;
             mc.stop();
         });

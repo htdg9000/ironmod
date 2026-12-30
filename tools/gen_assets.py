@@ -585,10 +585,23 @@ def structure(name, size, extra):
         add(pos, block, properties)
 
     root = {"DataVersion": 3955, "size": list(size), "palette": palette, "blocks": blocks, "entities": []}
-    path = ASSETS / f"ponder/{name}.nbt"
+    write_nbt(ASSETS / f"ponder/{name}.nbt", root)
+
+
+def write_nbt(path, root):
     path.parent.mkdir(parents=True, exist_ok=True)
     raw = struct.pack(">b", 10) + nbt_string("") + nbt_payload(root)
     path.write_bytes(gzip.compress(raw, mtime=0))
+
+
+def test_structure():
+    """Estructura vacia de 6x6x6 para las pruebas automaticas."""
+    write_nbt(DATA / "ironmod/structure/empty.nbt", {
+        "DataVersion": 3955, "size": [6, 6, 6],
+        "palette": [{"Name": "minecraft:polished_andesite"}],
+        "blocks": [{"pos": [x, 0, z], "state": 0} for x in range(6) for z in range(6)],
+        "entities": [],
+    })
 
 
 def ponder():
@@ -611,4 +624,5 @@ if __name__ == "__main__":
     data()
     lang()
     ponder()
+    test_structure()
     print("Recursos generados en", RES)

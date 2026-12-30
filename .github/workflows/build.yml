@@ -21,3 +21,5 @@ jobs:
           name: ironmod-jar
           path: build/libs/*.jar
           if-no-files-found: error
+      - name: Pruebas en un servidor de Minecraft
+        run: ./gradlew runGameTestServer --stacktrace

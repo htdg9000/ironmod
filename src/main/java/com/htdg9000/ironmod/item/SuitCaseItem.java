@@ -6,7 +6,17 @@ import com.htdg9000.ironmod.suit.ModuleSlot;
 import com.htdg9000.ironmod.suit.SuitData;
 import com.htdg9000.ironmod.suit.SuitManager;
 import com.htdg9000.ironmod.suit.SuitModule;
+import com.htdg9000.ironmod.block.SuitCaseBlockEntity;
+import com.htdg9000.ironmod.registry.ModBlocks;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -39,6 +49,34 @@ public class SuitCaseItem extends Item {
         ItemStack stack = new ItemStack(ModItems.SUIT_CASE.get());
         setData(stack, data);
         return stack;
+    }
+
+    /** Agachado sobre un bloque, el maletin se deja en el suelo. */
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Player player = context.getPlayer();
+        if (player == null || !player.isShiftKeyDown()) {
+            return InteractionResult.PASS;
+        }
+        BlockPlaceContext place = new BlockPlaceContext(context);
+        Level level = place.getLevel();
+        BlockPos pos = place.getClickedPos();
+        ItemStack stack = context.getItemInHand();
+        if (!place.canPlace() || !player.mayUseItemAt(pos, context.getClickedFace(), stack)) {
+            return InteractionResult.FAIL;
+        }
+        BlockState state = ModBlocks.SUIT_CASE.get().getStateForPlacement(place);
+        if (!level.isUnobstructed(state, pos, CollisionContext.of(player))) {
+            return InteractionResult.FAIL;
+        }
+        if (!level.isClientSide) {
+            level.setBlockAndUpdate(pos, state);
+            if (level.getBlockEntity(pos) instanceof SuitCaseBlockEntity entity) {
+                entity.setStored(stack.split(1));
+            }
+            level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.8F, 1.2F);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

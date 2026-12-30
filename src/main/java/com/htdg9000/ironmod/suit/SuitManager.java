@@ -126,6 +126,16 @@ public final class SuitManager {
     public static boolean deploy(ServerPlayer player, InteractionHand hand) {
         PlayerGear gear = gear(player);
         ItemStack caseStack = hand == null ? gear.artifact() : player.getItemInHand(hand);
+        return deploy(player, caseStack, hand, false);
+    }
+
+    /** Despliega un maletin colocado en el suelo; quien llama lo retira si devuelve true. */
+    public static boolean deployPlaced(ServerPlayer player, ItemStack caseStack) {
+        return deploy(player, caseStack, null, true);
+    }
+
+    private static boolean deploy(ServerPlayer player, ItemStack caseStack, InteractionHand hand, boolean placed) {
+        PlayerGear gear = gear(player);
         if (player.isSpectator() || gear.suit() != null || !isCase(caseStack)) {
             return false;
         }
@@ -164,8 +174,10 @@ public final class SuitManager {
             return false;
         }
 
-        gear.setCaseFromSlot(hand == null);
-        if (hand == null) {
+        gear.setCaseFromSlot(!placed && hand == null);
+        if (placed) {
+            // El maletin sale del bloque, no del jugador
+        } else if (hand == null) {
             gear.setArtifact(ItemStack.EMPTY);
         } else {
             player.setItemInHand(hand, ItemStack.EMPTY);

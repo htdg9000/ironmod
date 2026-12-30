@@ -1,7 +1,9 @@
 package com.htdg9000.ironmod.client;
 
 import com.htdg9000.ironmod.IronMod;
+import com.htdg9000.ironmod.block.SuitCaseBlockEntity;
 import com.htdg9000.ironmod.item.SuitCaseItem;
+import com.htdg9000.ironmod.registry.ModBlocks;
 import com.htdg9000.ironmod.network.ClientGearState;
 import com.htdg9000.ironmod.ponder.ModPonderPlugin;
 import com.htdg9000.ironmod.registry.ModBlockEntities;
@@ -58,6 +60,11 @@ public class IronModClient {
             event.register(GearModels.REPAIR_ARM);
         });
         modBus.addListener(RegisterColorHandlersEvent.Item.class, IronModClient::itemColors);
+        modBus.addListener(RegisterColorHandlersEvent.Block.class, event -> event.register(
+                (state, level, pos, tint) -> level != null && pos != null && tint >= 0 && tint < SuitData.ZONES
+                        && level.getBlockEntity(pos) instanceof SuitCaseBlockEntity entity
+                        ? 0xFF000000 | SuitCaseItem.data(entity.stored()).color(1, tint) : -1,
+                ModBlocks.SUIT_CASE.get()));
         modBus.addListener(RegisterClientExtensionsEvent.class, IronModClient::armorColors);
         modBus.addListener(RegisterGuiLayersEvent.class,
                 event -> event.registerAboveAll(IronMod.id("suit_hud"), SuitHud::render));

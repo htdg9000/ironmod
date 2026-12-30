@@ -2,6 +2,7 @@ package com.htdg9000.ironmod.test;
 
 import com.htdg9000.ironmod.IronMod;
 import com.htdg9000.ironmod.block.RepairTableBlockEntity;
+import com.htdg9000.ironmod.block.SuitCaseBlockEntity;
 import com.htdg9000.ironmod.block.SuitStationBlockEntity;
 import com.htdg9000.ironmod.client.GearScreen;
 import com.htdg9000.ironmod.client.SuitStationScreen;
@@ -150,6 +151,10 @@ public final class ClientSmokeTest {
             BlockPos table = station.east(2);
             level.setBlockAndUpdate(table, ModBlocks.REPAIR_TABLE.get().defaultBlockState());
             ((RepairTableBlockEntity) level.getBlockEntity(table))
+                    .setStored(SuitCaseItem.create(SuitData.createDefault()));
+            BlockPos placed = station.west(2);
+            level.setBlockAndUpdate(placed, ModBlocks.SUIT_CASE.get().defaultBlockState());
+            ((SuitCaseBlockEntity) level.getBlockEntity(placed))
                     .setStored(SuitCaseItem.create(SuitData.createDefault()));
             player.setItemInHand(InteractionHand.MAIN_HAND,
                     SuitCaseItem.create(SuitData.createDefault().withModules(modules)));

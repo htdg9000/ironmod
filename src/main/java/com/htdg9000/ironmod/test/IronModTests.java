@@ -28,6 +28,8 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -79,6 +81,28 @@ public class IronModTests {
         SuitManager.retract(player);
         helper.assertTrue(player.getItemBySlot(EquipmentSlot.CHEST).isEmpty(), "la pechera sigue puesta");
         helper.assertTrue(hasItem(player, caseWith()), "no volvio el maletin");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void placedCaseCanBeWorn(GameTestHelper helper) {
+        FakePlayer player = player(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, caseWith(SuitModule.VISOR));
+        player.setShiftKeyDown(true);
+        BlockPos floor = helper.absolutePos(new BlockPos(3, 0, 3));
+        player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false)));
+        BlockPos placed = floor.above();
+        BlockState state = helper.getLevel().getBlockState(placed);
+        helper.assertTrue(state.is(ModBlocks.SUIT_CASE.get()), "no se coloco");
+        helper.assertTrue(player.getMainHandItem().isEmpty(), "sigue en la mano");
+
+        player.setShiftKeyDown(false);
+        state.useWithoutItem(helper.getLevel(), player,
+                new BlockHitResult(Vec3.atCenterOf(placed), Direction.UP, placed, false));
+        helper.assertTrue(helper.getLevel().getBlockState(placed).isAir(), "el bloque sigue ahi");
+        helper.assertTrue(player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.SUIT_CHESTPLATE.get()), "sin traje");
+        helper.assertTrue(SuitManager.gear(player).suit().has(SuitModule.VISOR), "perdio el modulo");
         helper.succeed();
     }
 

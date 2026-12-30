@@ -2,6 +2,7 @@ package com.htdg9000.ironmod.registry;
 
 import com.htdg9000.ironmod.IronMod;
 import com.htdg9000.ironmod.block.RepairTableBlock;
+import com.htdg9000.ironmod.block.SuitCaseBlock;
 import com.htdg9000.ironmod.block.SuitStationBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -17,6 +18,9 @@ public final class ModBlocks {
 
     public static final DeferredBlock<RepairTableBlock> REPAIR_TABLE =
             BLOCKS.register("repair_table", () -> new RepairTableBlock(properties()));
+
+    public static final DeferredBlock<SuitCaseBlock> SUIT_CASE =
+            BLOCKS.register("suit_case", () -> new SuitCaseBlock(properties().strength(0.8F, 6.0F)));
 
     private static BlockBehaviour.Properties properties() {
         return BlockBehaviour.Properties.of()

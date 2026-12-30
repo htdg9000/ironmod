@@ -8,6 +8,7 @@ Cada letra es un texel: B b d = principal (laton), G g h = secundario (gris),
 W c = luz, k = visor (sin tinte), . = transparente. Las partes simetricas se
 escriben solo para el lado derecho; el izquierdo es su espejo.
 """
+import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -290,3 +291,133 @@ def icon():
                 color = value if zone == "B" else (value, value, value)
                 images[zone].putpixel((x, y), (*color, 255))
     return images
+
+
+# ---------------------------------------------------------------- maletin 3D (diseno M3)
+def case_boxes():
+    def canvas(w, h):
+        return [["b"] * w for _ in range(h)]
+
+    def fill(grid, x, y, w, h, key):
+        for j in range(y, y + h):
+            for i in range(x, x + w):
+                grid[j][i] = key
+
+    def frame(w, h):
+        grid = canvas(w, h)
+        fill(grid, 0, 0, w, 1, "B")
+        fill(grid, 0, h - 1, w, 1, "d")
+        fill(grid, 0, 0, 1, h, "d")
+        fill(grid, w - 1, 0, 1, h, "d")
+        return grid
+
+    front, side = frame(14, 10), frame(5, 10)
+    fill(side, 1, 1, 3, 8, "g")
+    fill(side, 2, 1, 1, 8, "G")
+    for x in (3, 10):
+        fill(front, x, 0, 1, 10, "h")
+    fill(front, 4, 2, 6, 1, "d")
+    fill(front, 4, 7, 6, 1, "d")
+
+    boxes = []  # (origen, tamano, frente, lado, arriba, margen)
+
+    def add(origin, size, front_grid, side_grid, top, inflate=0.0):
+        boxes.append((origin, size, front_grid, side_grid, top, inflate))
+
+    add((-7, 0, -2.5), (14, 10, 5), front, side, rows(14, "BBdBB"))
+    for x in (-3, 2):  # asa
+        add((x, -2, -0.5), (1, 2, 1), g("g g"), g("g g"), ["h"])
+    add((-3, -3, -0.5), (6, 1, 1), ["GGGGGG"], ["g"], ["GGGGGG"])
+    for x in (-7.2, 5.2):  # esquineras
+        for y in (-0.2, 8.2):
+            add((x, y, -2.7), (2, 2, 5), g("GG gh"), g("GGGGG ggggg"), rows(2, "GGGGG"), 0.05)
+    add((-2, 3, -3.45), (4, 4, 1), g(".hh. hWWh hWWh .hh."), rows(1, "hhhh"), ["hhhh"])
+    for x in (-8.5, 4.5):  # los punos a los lados
+        add((x, 2.5, -3), (4, 5, 6), g("dddd bBBb bBBb bBBb dddd"),
+            g("dddddd bBGGBb bBGGBb bBGGBb dddddd"), rows(4, "bbbbbb"))
+    add((-3, -0.5, -3), (6, 2, 1), g("GGGGGG .kkkk."), rows(1, "Gg"), ["GGGGGG"])
+    return boxes
+
+
+def write_case(assets):
+    """Modelo de bloque e item del maletin, con una textura por zona de color."""
+    size = 64
+    images = {zone: Image.new("RGBA", (size, size), (0, 0, 0, 0)) for zone in "PSLB"}
+    places, cursor = {}, [0, 0, 0]  # x, y, alto del estante
+
+    def place(grid):
+        key = tuple("".join(row) for row in grid)
+        if key not in places:
+            w, h = len(key[0]), len(key)
+            if cursor[0] + w > size:
+                cursor[0], cursor[1], cursor[2] = 0, cursor[1] + cursor[2], 0
+            x, y = cursor[0], cursor[1]
+            assert y + h <= size
+            for j, row in enumerate(key):
+                for i, c in enumerate(row):
+                    if c != ".":
+                        zone, value = TEXELS[c]
+                        color = value if zone == "B" else (value, value, value)
+                        images[zone].putpixel((x + i, y + j), (*color, 255))
+            zones = {TEXELS[c][0] for row in key for c in row if c != "."}
+            places[key] = ([x / 4, y / 4, (x + w) / 4, (y + h) / 4], zones)
+            cursor[0], cursor[2] = x + w, max(cursor[2], h)
+        return places[key]
+
+    tints = {"P": 0, "S": 1, "L": 2}
+    elements = []
+    for (x, y, z), (w, h, d), front, side, top, inflate in case_boxes():
+        start = [8 - x - w - inflate, 10.2 - y - h - inflate, z + 8 - inflate]
+        end = [8 - x + inflate, 10.2 - y + inflate, z + d + 8 + inflate]
+        start, end = ([round(v, 3) for v in point] for point in (start, end))
+        faces = {"north": place(front), "south": place(front), "east": place(side),
+                 "west": place(side), "up": place(top), "down": place(top)}
+        for zone in "PSLB":
+            own = {}
+            for name, (uv, zones) in faces.items():
+                if zone in zones:
+                    face = {"uv": uv, "texture": f"#{zone}"}
+                    if zone in tints:
+                        face["tintindex"] = tints[zone]
+                    if zone == "L":
+                        face["neoforge_data"] = {"block_light": 15, "sky_light": 15}
+                    own[name] = face
+            if own:
+                elements.append({"from": start, "to": end, "faces": own})
+
+    names = {"P": "primary", "S": "secondary", "L": "lights", "B": "base"}
+    for zone, image in images.items():
+        path = assets / f"textures/block/suit_case_{names[zone]}.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        image.save(path)
+    textures = {zone: f"ironmod:block/suit_case_{name}" for zone, name in names.items()}
+    textures["particle"] = textures["P"]
+
+    def view(rotation, translation, scale):
+        return {"rotation": rotation, "translation": translation, "scale": [scale] * 3}
+
+    model = {
+        "parent": "minecraft:block/block", "render_type": "minecraft:cutout", "ambientocclusion": False,
+        "textures": textures, "elements": elements,
+        "display": {
+            "gui": view([25, 200, 0], [0, 1, 0], 0.8),
+            "ground": view([0, 0, 0], [0, 2, 0], 0.4),
+            "fixed": view([0, 0, 0], [0, 1, 0], 0.8),
+            "thirdperson_righthand": view([0, 90, 0], [0, -3, 1], 0.55),
+            "thirdperson_lefthand": view([0, 90, 0], [0, -3, 1], 0.55),
+            "firstperson_righthand": view([0, 100, 0], [0, 2, 0], 0.45),
+            "firstperson_lefthand": view([0, 80, 0], [0, 2, 0], 0.45),
+        },
+    }
+    variants = {}
+    for facing, angle in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
+        variant = {"model": "ironmod:block/suit_case"}
+        if angle:
+            variant["y"] = angle
+        variants[f"facing={facing}"] = variant
+    for relative, value in (("models/block/suit_case.json", model),
+                            ("models/item/suit_case.json", {"parent": "ironmod:block/suit_case"}),
+                            ("blockstates/suit_case.json", {"variants": variants})):
+        path = assets / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")

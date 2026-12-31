@@ -42,11 +42,22 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     private static final SuitModule[] HINTS = {SuitModule.VISOR, SuitModule.PLATING,
             SuitModule.STEALTH_DRONE, SuitModule.BLASTER, SuitModule.THRUSTER};
 
+    private static final int[] PALETTE = {
+            0xECC46E, 0xB98F45, 0xC46A45, 0x7A5230,
+            0xD6372E, 0x8E1F2B, 0xE8772E, 0xF2C230,
+            0x5E9B34, 0x2F6B45, 0x2A8C8C, 0x7FF0E6,
+            0x3C6FD1, 0x23356B, 0x6B3FA0, 0xC052B0,
+            0xE88FA8, 0xEBFFFA, 0xFFFFFF, 0xFFE9A8,
+            0xACB0B6, 0x4C5258, 0x23262B, 0x101010
+    };
+    private static final int SWATCH = 12;
+    private static final int SWATCH_X = 56;
+    private static final int SWATCH_Y = 158;
     private static final int WHEEL_SIZE = 64;
-    private static final int WHEEL_X = 92;
+    private static final int WHEEL_X = 114;
     private static final int WHEEL_Y = 162;
-    private static final int VALUE_X = 165;
-    private static final int RESET_X = 182;
+    private static final int VALUE_X = 187;
+    private static final int RESET_X = 206;
     private static final int RESET_Y = 208;
     private static final int TEXT = 0xFFF4EBDD;
     private static final int MUTED = 0xFFB9AC98;
@@ -212,6 +223,15 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
                 }
                 if (dragging != 0) {
                     pick(mouseX, mouseY);
+                    return true;
+                }
+            }
+            for (int i = 0; i < PALETTE.length; i++) {
+                if (inside(mouseX, mouseY, leftPos + SWATCH_X + i % 4 * SWATCH,
+                        topPos + SWATCH_Y + i / 4 * SWATCH, SWATCH, SWATCH)) {
+                    paint(zone, PALETTE[i]);
+                    seen = -1;
+                    playClick();
                     return true;
                 }
             }
@@ -423,7 +443,14 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
             value = hsv[2];
         }
 
-        panel(graphics, leftPos + 82, topPos + 152, 160, 84);
+        panel(graphics, leftPos + 50, topPos + 152, 214, 84);
+        for (int i = 0; i < PALETTE.length; i++) {
+            int sx = leftPos + SWATCH_X + i % 4 * SWATCH;
+            int sy = topPos + SWATCH_Y + i / 4 * SWATCH;
+            graphics.fill(sx, sy, sx + SWATCH, sy + SWATCH,
+                    inside(mouseX, mouseY, sx, sy, SWATCH, SWATCH) ? 0xFFFFFFFF : OUTLINE);
+            graphics.fill(sx + 1, sy + 1, sx + SWATCH - 1, sy + SWATCH - 1, 0xFF000000 | PALETTE[i]);
+        }
         int x = leftPos + WHEEL_X;
         int y = topPos + WHEEL_Y;
         ResourceLocation texture = wheelTexture();

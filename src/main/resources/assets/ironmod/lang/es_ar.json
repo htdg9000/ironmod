@@ -2,6 +2,8 @@
   "itemGroup.ironmod": "Iron Mod",
   "block.ironmod.suit_gantry": "Pórtico de armado",
   "message.ironmod.gantry_no_suit": "Lleva el traje puesto o su maletín en la mano",
+  "block.ironmod.gantry_arm": "Brazo del pórtico",
+  "message.ironmod.gantry_no_power": "Dos brazos del pórtico necesitan rotación",
   "gui.ironmod.tab.modules": "Módulos",
   "gui.ironmod.tab.customize": "Personalizar",
   "gui.ironmod.module.head": "Cabeza",

@@ -46,11 +46,25 @@ public class SuitGantryBlockEntity extends BlockEntity {
         return Mth.lerp(partialTick, previousExtension, extension);
     }
 
+    /** Hacen falta al menos dos brazos en las esquinas recibiendo rotacion. */
+    public boolean isPowered() {
+        int turning = 0;
+        for (int x = -1; x <= 1; x += 2) {
+            for (int z = -1; z <= 1; z += 2) {
+                if (level.getBlockEntity(worldPosition.offset(x, 0, z)) instanceof GantryArmBlockEntity arm
+                        && arm.getSpeed() != 0) {
+                    turning++;
+                }
+            }
+        }
+        return turning >= 2;
+    }
+
     public void tick() {
         List<Player> players = level.getEntitiesOfClass(Player.class, new AABB(worldPosition), this::isStandingOn);
         if (level.isClientSide) {
             previousExtension = extension;
-            extension = Mth.approach(extension, players.isEmpty() ? 0F : 1F, 1F / DELAY);
+            extension = Mth.approach(extension, players.isEmpty() || !isPowered() ? 0F : 1F, 1F / DELAY);
             return;
         }
         if (players.isEmpty()) {
@@ -72,6 +86,10 @@ public class SuitGantryBlockEntity extends BlockEntity {
 
     /** Pone el traje si hace falta y abre el editor. */
     public void serve(ServerPlayer player) {
+        if (!isPowered()) {
+            player.displayClientMessage(Component.translatable("message.ironmod.gantry_no_power"), true);
+            return;
+        }
         if (!suitUp(player)) {
             player.displayClientMessage(Component.translatable("message.ironmod.gantry_no_suit"), true);
             return;

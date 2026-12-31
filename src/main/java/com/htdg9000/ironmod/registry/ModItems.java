@@ -44,6 +44,8 @@ public final class ModItems {
 
     public static final DeferredItem<BlockItem> SUIT_GANTRY =
             ITEMS.registerSimpleBlockItem("suit_gantry", ModBlocks.SUIT_GANTRY);
+    public static final DeferredItem<BlockItem> GANTRY_ARM =
+            ITEMS.registerSimpleBlockItem("gantry_arm", ModBlocks.GANTRY_ARM);
     public static final DeferredItem<BlockItem> SUIT_STATION =
             ITEMS.registerSimpleBlockItem("suit_station", ModBlocks.SUIT_STATION);
     public static final DeferredItem<BlockItem> REPAIR_TABLE =
@@ -59,6 +61,7 @@ public final class ModItems {
         list.add(new ItemStack(SUIT_CASE.get()));
         list.add(new ItemStack(ARC_BRACELET.get()));
         list.add(new ItemStack(SUIT_GANTRY.get()));
+        list.add(new ItemStack(GANTRY_ARM.get()));
         list.add(new ItemStack(SUIT_STATION.get()));
         list.add(new ItemStack(REPAIR_TABLE.get()));
         MODULES.values().forEach(item -> list.add(new ItemStack(item.get())));

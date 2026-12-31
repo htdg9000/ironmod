@@ -1,6 +1,7 @@
 package com.htdg9000.ironmod.registry;
 
 import com.htdg9000.ironmod.IronMod;
+import com.htdg9000.ironmod.block.GantryArmBlockEntity;
 import com.htdg9000.ironmod.block.RepairTableBlockEntity;
 import com.htdg9000.ironmod.block.SuitCaseBlockEntity;
 import com.htdg9000.ironmod.block.SuitGantryBlockEntity;
@@ -32,6 +33,11 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SuitGantryBlockEntity>> SUIT_GANTRY =
             TYPES.register("suit_gantry", () -> BlockEntityType.Builder
                     .of(SuitGantryBlockEntity::new, ModBlocks.SUIT_GANTRY.get())
+                    .build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GantryArmBlockEntity>> GANTRY_ARM =
+            TYPES.register("gantry_arm", () -> BlockEntityType.Builder
+                    .of(GantryArmBlockEntity::new, ModBlocks.GANTRY_ARM.get())
                     .build(null));
 
     private ModBlockEntities() {

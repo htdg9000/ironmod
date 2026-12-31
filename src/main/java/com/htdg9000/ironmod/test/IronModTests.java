@@ -1,5 +1,7 @@
 package com.htdg9000.ironmod.test;
 
+import com.simibubi.create.AllBlocks;
+import com.htdg9000.ironmod.block.SuitGantryBlockEntity;
 import com.htdg9000.ironmod.IronMod;
 import com.htdg9000.ironmod.block.RepairTableBlockEntity;
 import com.htdg9000.ironmod.item.ArcBraceletItem;
@@ -129,6 +131,29 @@ public class IronModTests {
         SuitManager.retract(player);
         helper.assertTrue(!menu.stillValid(player), "el editor sigue valido sin traje");
         helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 100)
+    public static void gantryNeedsTwoPoweredArms(GameTestHelper helper) {
+        BlockPos gantry = new BlockPos(2, 2, 2);
+        BlockPos first = gantry.offset(-1, 0, -1);
+        BlockPos second = gantry.offset(1, 0, 1);
+        helper.setBlock(gantry, ModBlocks.SUIT_GANTRY.get());
+        helper.setBlock(first, ModBlocks.GANTRY_ARM.get());
+        helper.setBlock(second, ModBlocks.GANTRY_ARM.get());
+        BlockState motor = AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                .setValue(BlockStateProperties.FACING, Direction.UP);
+        helper.setBlock(first.below(), motor);
+        helper.runAfterDelay(20, () -> {
+            SuitGantryBlockEntity entity = helper.getBlockEntity(gantry);
+            helper.assertTrue(!entity.isPowered(), "basta un solo brazo");
+            helper.setBlock(second.below(), motor);
+        });
+        helper.runAfterDelay(50, () -> {
+            SuitGantryBlockEntity entity = helper.getBlockEntity(gantry);
+            helper.assertTrue(entity.isPowered(), "los brazos no reciben rotacion");
+            helper.succeed();
+        });
     }
 
     @GameTest(template = "empty")

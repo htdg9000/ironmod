@@ -1,6 +1,7 @@
 package com.htdg9000.ironmod.registry;
 
 import com.htdg9000.ironmod.IronMod;
+import com.htdg9000.ironmod.block.GantryArmBlock;
 import com.htdg9000.ironmod.block.RepairTableBlock;
 import com.htdg9000.ironmod.block.SuitCaseBlock;
 import com.htdg9000.ironmod.block.SuitGantryBlock;
@@ -25,6 +26,9 @@ public final class ModBlocks {
 
     public static final DeferredBlock<SuitGantryBlock> SUIT_GANTRY =
             BLOCKS.register("suit_gantry", () -> new SuitGantryBlock(properties()));
+
+    public static final DeferredBlock<GantryArmBlock> GANTRY_ARM =
+            BLOCKS.register("gantry_arm", () -> new GantryArmBlock(properties()));
 
     private static BlockBehaviour.Properties properties() {
         return BlockBehaviour.Properties.of()

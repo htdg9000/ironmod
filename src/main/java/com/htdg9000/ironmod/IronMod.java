@@ -35,6 +35,7 @@ public class IronMod {
     private void commonSetup(FMLCommonSetupEvent event) {
         // Impacto de estres de la mesa de reparacion (4 SU por RPM)
         event.enqueueWork(() -> BlockStressValues.IMPACTS.register(ModBlocks.REPAIR_TABLE.get(), () -> 4.0));
+        event.enqueueWork(() -> BlockStressValues.IMPACTS.register(ModBlocks.GANTRY_ARM.get(), () -> 2.0));
     }
 
     public static ResourceLocation id(String path) {

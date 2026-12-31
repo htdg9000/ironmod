@@ -1,5 +1,7 @@
 package com.htdg9000.ironmod.test;
 
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import com.simibubi.create.AllBlocks;
 import com.htdg9000.ironmod.IronMod;
 import com.htdg9000.ironmod.block.RepairTableBlockEntity;
 import com.htdg9000.ironmod.block.SuitCaseBlockEntity;
@@ -211,6 +213,16 @@ public final class ClientSmokeTest {
         step("subir al portico", () -> onServer(player -> {
                     BlockPos gantry = station.south(4);
                     player.serverLevel().setBlockAndUpdate(gantry, ModBlocks.SUIT_GANTRY.get().defaultBlockState());
+                    for (int x = -1; x <= 1; x += 2) {
+                        for (int z = -1; z <= 1; z += 2) {
+                            BlockPos arm = gantry.offset(x, 0, z);
+                            player.serverLevel().setBlockAndUpdate(arm, ModBlocks.GANTRY_ARM.get().defaultBlockState());
+                            if (z > 0) {
+                                player.serverLevel().setBlockAndUpdate(arm.below(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                                        .setValue(BlockStateProperties.FACING, Direction.UP));
+                            }
+                        }
+                    }
                     player.setItemInHand(InteractionHand.MAIN_HAND,
                             SuitCaseItem.create(SuitData.createDefault().withModules(List.of("visor", "", "", "", ""))));
                     player.teleportTo(gantry.getX() + 0.5, gantry.getY() + 0.3, gantry.getZ() + 0.5);

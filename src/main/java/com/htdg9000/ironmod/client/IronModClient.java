@@ -57,7 +57,7 @@ public class IronModClient {
         });
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, event -> {
             event.registerBlockEntityRenderer(ModBlockEntities.REPAIR_TABLE.get(), RepairTableRenderer::new);
-            event.registerBlockEntityRenderer(ModBlockEntities.SUIT_GANTRY.get(), SuitGantryRenderer::new);
+            event.registerBlockEntityRenderer(ModBlockEntities.GANTRY_ARM.get(), GantryArmRenderer::new);
         });
         modBus.addListener(EntityRenderersEvent.RegisterLayerDefinitions.class, SuitModels::registerLayers);
         modBus.addListener(EntityRenderersEvent.AddLayers.class, IronModClient::addLayers);

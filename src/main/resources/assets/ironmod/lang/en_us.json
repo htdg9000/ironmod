@@ -3,6 +3,7 @@
   "block.ironmod.suit_gantry": "Suit-Up Gantry",
   "message.ironmod.gantry_no_suit": "Wear your suit or hold its case",
   "block.ironmod.gantry_arm": "Gantry Arm",
+  "block.ironmod.small_gantry_arm": "Small Gantry Arm",
   "message.ironmod.gantry_no_power": "Two gantry arms need rotation",
   "gui.ironmod.tab.modules": "Modules",
   "gui.ironmod.tab.customize": "Customize",

@@ -3,6 +3,7 @@
     "ironmod:suit_station",
     "ironmod:repair_table",
     "ironmod:suit_gantry",
-    "ironmod:gantry_arm"
+    "ironmod:gantry_arm",
+    "ironmod:small_gantry_arm"
   ]
 }

@@ -136,22 +136,21 @@ public class IronModTests {
     @GameTest(template = "empty", timeoutTicks = 100)
     public static void gantryNeedsTwoPoweredArms(GameTestHelper helper) {
         BlockPos gantry = new BlockPos(2, 2, 2);
-        BlockPos first = gantry.offset(-1, 0, -1);
-        BlockPos second = gantry.offset(1, 0, 1);
+        BlockPos cog = gantry.offset(0, 0, -1);
         helper.setBlock(gantry, ModBlocks.SUIT_GANTRY.get());
-        helper.setBlock(first, ModBlocks.GANTRY_ARM.get());
-        helper.setBlock(second, ModBlocks.GANTRY_ARM.get());
-        BlockState motor = AllBlocks.CREATIVE_MOTOR.getDefaultState()
-                .setValue(BlockStateProperties.FACING, Direction.UP);
-        helper.setBlock(first.below(), motor);
+        helper.setBlock(cog.west(), ModBlocks.GANTRY_ARM.get());
+        helper.setBlock(cog.east(), ModBlocks.GANTRY_ARM.get());
+        helper.setBlock(cog, AllBlocks.COGWHEEL.getDefaultState()
+                .setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
         helper.runAfterDelay(20, () -> {
             SuitGantryBlockEntity entity = helper.getBlockEntity(gantry);
-            helper.assertTrue(!entity.isPowered(), "basta un solo brazo");
-            helper.setBlock(second.below(), motor);
+            helper.assertTrue(!entity.isPowered(), "se mueve sin motor");
+            helper.setBlock(cog.below(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                    .setValue(BlockStateProperties.FACING, Direction.UP));
         });
         helper.runAfterDelay(50, () -> {
             SuitGantryBlockEntity entity = helper.getBlockEntity(gantry);
-            helper.assertTrue(entity.isPowered(), "los brazos no reciben rotacion");
+            helper.assertTrue(entity.isPowered(), "la rueda no mueve los brazos");
             helper.succeed();
         });
     }

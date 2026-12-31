@@ -255,7 +255,8 @@ def gantry():
                 "faces": {side: {"texture": texture} for side in ("north", "south", "east", "west", "up", "down")}}
 
     models = {"suit_gantry": [cube([0, 0, 0], [16, 2, 16], "#casing"), cube([3, 2, 3], [13, 3, 13], "#plate")],
-              "gantry_arm": [cube([3, 0, 3], [13, 6, 13], "#casing")]}
+              "gantry_arm": [cube([3, 0, 3], [13, 6, 13], "#casing")],
+              "small_gantry_arm": [cube([4, 0, 4], [12, 4, 12], "#casing")]}
     for name, elements in models.items():
         write_json(ASSETS / f"models/block/{name}.json", {
             "parent": "minecraft:block/block", "ambientocclusion": False,
@@ -298,6 +299,7 @@ def data():
     shaped("suit_gantry", ["BPB", "BCB"],
            {"P": "create:precision_mechanism", "B": "create:brass_sheet", "C": "create:brass_casing"})
     shaped("gantry_arm", ["M", "C"], {"M": "create:mechanical_arm", "C": "create:brass_casing"})
+    shaped("small_gantry_arm", ["M", "B"], {"M": "create:mechanical_arm", "B": "create:brass_sheet"})
     shaped("suit_station", ["BBB", "PCP", "A A"],
            {"B": brass, "P": mechanism, "C": "create:brass_casing", "A": "create:andesite_alloy"}, "misc")
     shaped("repair_table", ["IHI", " C ", "ASA"],
@@ -317,8 +319,8 @@ def data():
     shaped("mega_thruster_module", ["BPB", "BXB", "F F"],
            {"B": brass, "P": mechanism, "X": "ironmod:thruster_module", "F": "minecraft:blaze_rod"})
 
-    blocks = ["ironmod:suit_station", "ironmod:repair_table", "ironmod:suit_gantry", "ironmod:gantry_arm"]
-    for name in ("suit_station", "repair_table", "suit_gantry", "gantry_arm"):
+    blocks = ["ironmod:suit_station", "ironmod:repair_table", "ironmod:suit_gantry", "ironmod:gantry_arm", "ironmod:small_gantry_arm"]
+    for name in ("suit_station", "repair_table", "suit_gantry", "gantry_arm", "small_gantry_arm"):
         write_json(DATA / f"ironmod/loot_table/blocks/{name}.json", {
             "type": "minecraft:block",
             "pools": [{
@@ -338,6 +340,7 @@ LANG = {
     "block.ironmod.suit_gantry": ("Suit-Up Gantry", "Pórtico de armado"),
     "message.ironmod.gantry_no_suit": ("Wear your suit or hold its case", "Lleva el traje puesto o su maletín en la mano"),
     "block.ironmod.gantry_arm": ("Gantry Arm", "Brazo del pórtico"),
+    "block.ironmod.small_gantry_arm": ("Small Gantry Arm", "Brazo pequeño del pórtico"),
     "message.ironmod.gantry_no_power": ("Two gantry arms need rotation", "Dos brazos del pórtico necesitan rotación"),
     "gui.ironmod.tab.modules": ("Modules", "Módulos"),
     "gui.ironmod.tab.customize": ("Customize", "Personalizar"),

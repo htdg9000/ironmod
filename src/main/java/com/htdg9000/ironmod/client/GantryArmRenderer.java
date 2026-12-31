@@ -1,5 +1,6 @@
 package com.htdg9000.ironmod.client;
 
+import net.minecraft.world.level.block.entity.BlockEntity;
 import com.htdg9000.ironmod.block.GantryArmBlockEntity;
 import com.htdg9000.ironmod.block.SuitGantryBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -30,7 +31,14 @@ public class GantryArmRenderer extends KineticBlockEntityRenderer<GantryArmBlock
         renderRotatingBuffer(arm, CachedBuffers.partial(AllPartialModels.ARM_COG, arm.getBlockState()),
                 pose, consumer, light);
 
-        SuitGantryBlockEntity gantry = arm.gantry();
+        // Los brazos grandes, detras, trabajan por arriba
+        pose(arm, partialTick, pose, consumer, light, true);
+    }
+
+    /** Coloca el brazo mirando a su plataforma y lo anima. */
+    static void pose(BlockEntity arm, float partialTick, PoseStack pose, VertexConsumer consumer, int light,
+                     boolean high) {
+        SuitGantryBlockEntity gantry = SuitGantryBlockEntity.servedBy(arm);
         int x = 0;
         int z = 1;
         float extension = 0;
@@ -40,8 +48,6 @@ public class GantryArmRenderer extends KineticBlockEntityRenderer<GantryArmBlock
             extension = gantry.extension(partialTick);
         }
         float time = arm.getLevel() == null ? 0 : arm.getLevel().getGameTime() + partialTick;
-        // Los de un lado apuntan al pecho y los del otro a la cabeza
-        boolean high = z > 0;
         float work = Mth.sin(time * 0.25F + (x + 2 * z) * 1.7F) * extension;
         float lower = Mth.lerp(extension, 105F, high ? 95F : 100F) + work * 5F;
         float upper = Mth.lerp(extension, 60F, high ? 10F : -25F) + work * 10F;
@@ -51,7 +57,7 @@ public class GantryArmRenderer extends KineticBlockEntityRenderer<GantryArmBlock
     }
 
     /** Las mismas articulaciones que el brazo de Create, con los angulos como elevacion. */
-    private void renderArm(BlockState state, PoseStack pose, VertexConsumer consumer, int light,
+    private static void renderArm(BlockState state, PoseStack pose, VertexConsumer consumer, int light,
                            float yaw, float lower, float upper, float tip) {
         pose.pushPose();
         pose.translate(0.5, 0.5 + 4 / 16.0, 0.5);
@@ -79,7 +85,7 @@ public class GantryArmRenderer extends KineticBlockEntityRenderer<GantryArmBlock
         pose.popPose();
     }
 
-    private void draw(PartialModel model, BlockState state, PoseStack pose, VertexConsumer consumer, int light) {
+    private static void draw(PartialModel model, BlockState state, PoseStack pose, VertexConsumer consumer, int light) {
         CachedBuffers.partial(model, state).light(light).renderInto(pose, consumer);
     }
 

@@ -46,6 +46,22 @@ public class SuitGantryBlockEntity extends BlockEntity {
         return Mth.lerp(partialTick, previousExtension, extension);
     }
 
+    /** La plataforma a la que sirve un brazo (en diagonal), o null. */
+    public static SuitGantryBlockEntity servedBy(BlockEntity arm) {
+        if (arm.getLevel() == null) {
+            return null;
+        }
+        for (int x = -1; x <= 1; x += 2) {
+            for (int z = -1; z <= 1; z += 2) {
+                if (arm.getLevel().getBlockEntity(arm.getBlockPos().offset(x, 0, z))
+                        instanceof SuitGantryBlockEntity found) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
     /** Hacen falta al menos dos brazos en las esquinas recibiendo rotacion. */
     public boolean isPowered() {
         int turning = 0;

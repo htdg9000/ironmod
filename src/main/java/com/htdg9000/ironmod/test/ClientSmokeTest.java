@@ -213,16 +213,16 @@ public final class ClientSmokeTest {
         step("subir al portico", () -> onServer(player -> {
                     BlockPos gantry = station.south(4);
                     player.serverLevel().setBlockAndUpdate(gantry, ModBlocks.SUIT_GANTRY.get().defaultBlockState());
+                    var level = player.serverLevel();
                     for (int x = -1; x <= 1; x += 2) {
-                        for (int z = -1; z <= 1; z += 2) {
-                            BlockPos arm = gantry.offset(x, 0, z);
-                            player.serverLevel().setBlockAndUpdate(arm, ModBlocks.GANTRY_ARM.get().defaultBlockState());
-                            if (z > 0) {
-                                player.serverLevel().setBlockAndUpdate(arm.below(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
-                                        .setValue(BlockStateProperties.FACING, Direction.UP));
-                            }
-                        }
+                        level.setBlockAndUpdate(gantry.offset(x, 0, -1), ModBlocks.GANTRY_ARM.get().defaultBlockState());
+                        level.setBlockAndUpdate(gantry.offset(x, 0, 1), ModBlocks.SMALL_ARM.get().defaultBlockState());
                     }
+                    BlockPos cog = gantry.offset(0, 0, -1);
+                    level.setBlockAndUpdate(cog.below(), AllBlocks.CREATIVE_MOTOR.getDefaultState()
+                            .setValue(BlockStateProperties.FACING, Direction.UP));
+                    level.setBlockAndUpdate(cog, AllBlocks.COGWHEEL.getDefaultState()
+                            .setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
                     player.setItemInHand(InteractionHand.MAIN_HAND,
                             SuitCaseItem.create(SuitData.createDefault().withModules(List.of("visor", "", "", "", ""))));
                     player.teleportTo(gantry.getX() + 0.5, gantry.getY() + 0.3, gantry.getZ() + 0.5);

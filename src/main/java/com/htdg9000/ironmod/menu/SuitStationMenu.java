@@ -9,6 +9,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -26,13 +27,34 @@ public class SuitStationMenu extends AbstractContainerMenu {
     }
 
     public SuitStationMenu(int id, Inventory inventory, Container container) {
-        super(ModContent.STATION_MENU.get(), id);
+        this(ModContent.STATION_MENU.get(), id, inventory, container, false);
+    }
+
+    /** La del portico: el traje es el que llevas puesto y no se puede sacar de su ranura. */
+    public static SuitStationMenu gantry(int id, Inventory inventory, Container container) {
+        return new SuitStationMenu(ModContent.GANTRY_MENU.get(), id, inventory, container, true);
+    }
+
+    public static SuitStationMenu gantryClient(int id, Inventory inventory) {
+        return gantry(id, inventory, new SuitStationContainer(false, () -> { }, player -> true));
+    }
+
+    private final boolean locked;
+
+    private SuitStationMenu(MenuType<?> type, int id, Inventory inventory, Container container, boolean locked) {
+        super(type, id);
         this.container = container;
+        this.locked = locked;
 
         addSlot(new Slot(container, 0, CASE_X, CASE_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
-                return stack.is(ModItems.SUIT_CASE.get());
+                return !locked && stack.is(ModItems.SUIT_CASE.get());
+            }
+
+            @Override
+            public boolean mayPickup(Player player) {
+                return !locked;
             }
 
             @Override
@@ -67,6 +89,10 @@ public class SuitStationMenu extends AbstractContainerMenu {
         }
     }
 
+    public boolean isLocked() {
+        return locked;
+    }
+
     public boolean hasCase() {
         return container.getItem(0).is(ModItems.SUIT_CASE.get());
     }
@@ -87,7 +113,7 @@ public class SuitStationMenu extends AbstractContainerMenu {
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);
-        if (!slot.hasItem()) {
+        if (!slot.hasItem() || (locked && index == 0)) {
             return ItemStack.EMPTY;
         }
         int own = SuitStationContainer.SIZE;
@@ -101,7 +127,7 @@ public class SuitStationMenu extends AbstractContainerMenu {
         } else {
             ItemStack stack = slot.getItem();
             boolean moved = false;
-            if (stack.is(ModItems.SUIT_CASE.get())) {
+            if (stack.is(ModItems.SUIT_CASE.get()) && !locked) {
                 moved = moveItemStackTo(stack, 0, 1, false);
             } else if (stack.getItem() instanceof SuitModuleItem) {
                 moved = moveItemStackTo(stack, 1, own, false);

@@ -1,5 +1,7 @@
 {
   "itemGroup.ironmod": "Iron Mod",
+  "block.ironmod.suit_gantry": "Suit-Up Gantry",
+  "message.ironmod.gantry_no_suit": "Wear your suit or hold its case",
   "block.ironmod.suit_station": "Suit Station",
   "block.ironmod.repair_table": "Repair Table",
   "item.ironmod.suit_case": "Suit Case",

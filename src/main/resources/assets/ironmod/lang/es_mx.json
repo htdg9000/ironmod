@@ -1,5 +1,7 @@
 {
   "itemGroup.ironmod": "Iron Mod",
+  "block.ironmod.suit_gantry": "Pórtico de armado",
+  "message.ironmod.gantry_no_suit": "Lleva el traje puesto o su maletín en la mano",
   "block.ironmod.suit_station": "Estación de trajes",
   "block.ironmod.repair_table": "Mesa de reparación",
   "item.ironmod.suit_case": "Maletín del traje",

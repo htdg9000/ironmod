@@ -4,6 +4,7 @@ import com.htdg9000.ironmod.IronMod;
 import com.htdg9000.ironmod.item.ArcBraceletItem;
 import com.htdg9000.ironmod.item.SuitCaseItem;
 import com.htdg9000.ironmod.item.SuitPieceItem;
+import com.htdg9000.ironmod.menu.SuitStationMenu;
 import com.htdg9000.ironmod.network.GearSyncPayload;
 import com.htdg9000.ironmod.registry.ModContent;
 import com.htdg9000.ironmod.registry.ModItems;
@@ -198,11 +199,26 @@ public final class SuitManager {
         return true;
     }
 
+    /** Cambia los datos del traje puesto y repinta sus piezas. */
+    public static void updateWornSuit(ServerPlayer player, SuitData data) {
+        gear(player).setSuit(data);
+        for (EquipmentSlot slot : ARMOR) {
+            ItemStack stack = player.getItemBySlot(slot);
+            if (isPiece(stack)) {
+                stack.set(ModContent.SUIT_DATA.get(), data);
+            }
+        }
+    }
+
     public static void retract(ServerPlayer player) {
         PlayerGear gear = gear(player);
         SuitData data = gear.suit();
         if (data == null) {
             return;
+        }
+        // El editor del portico no puede quedarse abierto sin traje
+        if (player.containerMenu instanceof SuitStationMenu menu && menu.isLocked()) {
+            player.closeContainer();
         }
         gear.setSuit(null);
         for (EquipmentSlot slot : ARMOR) {

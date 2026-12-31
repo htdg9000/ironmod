@@ -1,7 +1,7 @@
 # ironmod
 
 Addon de [Create](https://modrinth.com/mod/create) con trajes mecánicos modulares.
-Versión 0.4.0: el traje de maletín y la pulsera de rayos.
+Versión 0.5.0: el traje de maletín y la pulsera de rayos.
 
 ## Requisitos
 
@@ -29,6 +29,7 @@ Descomprime el zip y copia el `.jar` en tu carpeta `mods`.
 
 ## Qué hay
 
+- **Pórtico de armado:** ponte en medio para vestirte y cambiar colores y módulos (necesita 3x3 libres).
 - **Maletín:** se puede dejar en el suelo (agachado y clic); al tocarlo te vistes. También clic derecho o G. El traje entra como un set único; tu armadura pasa al inventario
   (si no cabe, no se despliega). Al quedarse sin resistencia se repliega.
 - **Estación de trajes:** colores por pieza (principal, secundario, luces) y cinco ranuras de módulo.

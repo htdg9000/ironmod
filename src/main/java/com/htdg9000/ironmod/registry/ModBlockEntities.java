@@ -3,6 +3,7 @@ package com.htdg9000.ironmod.registry;
 import com.htdg9000.ironmod.IronMod;
 import com.htdg9000.ironmod.block.RepairTableBlockEntity;
 import com.htdg9000.ironmod.block.SuitCaseBlockEntity;
+import com.htdg9000.ironmod.block.SuitGantryBlockEntity;
 import com.htdg9000.ironmod.block.SuitStationBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -26,6 +27,11 @@ public final class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SuitCaseBlockEntity>> SUIT_CASE =
             TYPES.register("suit_case", () -> BlockEntityType.Builder
                     .of(SuitCaseBlockEntity::new, ModBlocks.SUIT_CASE.get())
+                    .build(null));
+
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<SuitGantryBlockEntity>> SUIT_GANTRY =
+            TYPES.register("suit_gantry", () -> BlockEntityType.Builder
+                    .of(SuitGantryBlockEntity::new, ModBlocks.SUIT_GANTRY.get())
                     .build(null));
 
     private ModBlockEntities() {

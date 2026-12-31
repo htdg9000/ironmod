@@ -248,6 +248,29 @@ def item(name):
     return {"item": name}
 
 
+def gantry():
+    """Plataforma de laton y los cuatro pedestales de los brazos."""
+    def cube(start, end, texture):
+        return {"from": start, "to": end,
+                "faces": {side: {"texture": texture} for side in ("north", "south", "east", "west", "up", "down")}}
+
+    elements = [cube([0, 0, 0], [16, 2, 16], "#casing"), cube([3, 2, 3], [13, 3, 13], "#plate")]
+    for x in (-13, 19):
+        for z in (-13, 19):
+            elements.append(cube([x, 0, z], [x + 10, 6, z + 10], "#casing"))
+    write_json(ASSETS / "models/block/suit_gantry.json", {
+        "parent": "minecraft:block/block", "ambientocclusion": False,
+        "textures": {"casing": "create:block/brass_casing", "plate": "create:block/andesite_casing",
+                     "particle": "create:block/brass_casing"},
+        "elements": elements,
+        "display": {"gui": {"rotation": [30, 225, 0], "translation": [0, 2, 0], "scale": [0.35, 0.35, 0.35]},
+                    "ground": {"scale": [0.2, 0.2, 0.2]},
+                    "thirdperson_righthand": {"rotation": [75, 45, 0], "scale": [0.2, 0.2, 0.2]},
+                    "firstperson_righthand": {"rotation": [0, 45, 0], "scale": [0.2, 0.2, 0.2]}}})
+    write_json(ASSETS / "models/item/suit_gantry.json", {"parent": "ironmod:block/suit_gantry"})
+    write_json(ASSETS / "blockstates/suit_gantry.json", {"variants": {"": {"model": "ironmod:block/suit_gantry"}}})
+
+
 def shaped(name, pattern, key, category="equipment"):
     write_json(DATA / f"ironmod/recipe/{name}.json", {
         "type": "minecraft:crafting_shaped",
@@ -277,6 +300,8 @@ def data():
     })
     shaped("arc_bracelet", [" Q ", "BPB", " B "],
            {"Q": "create:polished_rose_quartz", "B": brass, "P": mechanism})
+    shaped("suit_gantry", ["M M", "BCB", "M M"],
+           {"M": "create:mechanical_arm", "B": "create:brass_sheet", "C": "create:brass_casing"})
     shaped("suit_station", ["BBB", "PCP", "A A"],
            {"B": brass, "P": mechanism, "C": "create:brass_casing", "A": "create:andesite_alloy"}, "misc")
     shaped("repair_table", ["IHI", " C ", "ASA"],
@@ -296,8 +321,8 @@ def data():
     shaped("mega_thruster_module", ["BPB", "BXB", "F F"],
            {"B": brass, "P": mechanism, "X": "ironmod:thruster_module", "F": "minecraft:blaze_rod"})
 
-    blocks = ["ironmod:suit_station", "ironmod:repair_table"]
-    for name in ("suit_station", "repair_table"):
+    blocks = ["ironmod:suit_station", "ironmod:repair_table", "ironmod:suit_gantry"]
+    for name in ("suit_station", "repair_table", "suit_gantry"):
         write_json(DATA / f"ironmod/loot_table/blocks/{name}.json", {
             "type": "minecraft:block",
             "pools": [{
@@ -314,6 +339,8 @@ def data():
 # clave: (ingles, espanol)
 LANG = {
     "itemGroup.ironmod": ("Iron Mod", "Iron Mod"),
+    "block.ironmod.suit_gantry": ("Suit-Up Gantry", "Pórtico de armado"),
+    "message.ironmod.gantry_no_suit": ("Wear your suit or hold its case", "Lleva el traje puesto o su maletín en la mano"),
     "block.ironmod.suit_station": ("Suit Station", "Estación de trajes"),
     "block.ironmod.repair_table": ("Repair Table", "Mesa de reparación"),
     "item.ironmod.suit_case": ("Suit Case", "Maletín del traje"),
@@ -510,5 +537,6 @@ if __name__ == "__main__":
     data()
     lang()
     ponder()
+    gantry()
     test_structure()
     print("Recursos generados en", RES)

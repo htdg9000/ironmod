@@ -188,6 +188,20 @@ public final class ClientSmokeTest {
         });
         pause("cerrar estacion", 20, () -> mc.player.closeContainer());
 
+        step("subir al portico", () -> onServer(player -> {
+                    BlockPos gantry = station.south(4);
+                    player.serverLevel().setBlockAndUpdate(gantry, ModBlocks.SUIT_GANTRY.get().defaultBlockState());
+                    player.setItemInHand(InteractionHand.MAIN_HAND, SuitCaseItem.create(SuitData.createDefault()));
+                    player.teleportTo(gantry.getX() + 0.5, gantry.getY() + 0.3, gantry.getZ() + 0.5);
+                }),
+                () -> mc.screen instanceof SuitStationScreen, 30, 400);
+        pause("cerrar portico", 10, () -> mc.player.closeContainer());
+        pause("ver los brazos", 80, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        pause("bajar del portico", 20, () -> {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            onServer(SuitManager::retract);
+        });
+
         step("abrir ranura de artefacto",
                 () -> PacketDistributor.sendToServer(new ActionPayload(ActionPayload.Action.OPEN_GEAR)),
                 () -> mc.screen instanceof GearScreen, 20, 400);

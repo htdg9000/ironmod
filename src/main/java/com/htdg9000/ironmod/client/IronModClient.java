@@ -49,10 +49,13 @@ public class IronModClient {
         modBus.addListener(RegisterKeyMappingsEvent.class, ClientInput::registerKeys);
         modBus.addListener(RegisterMenuScreensEvent.class, event -> {
             event.register(ModContent.STATION_MENU.get(), SuitStationScreen::new);
+            event.register(ModContent.GANTRY_MENU.get(), SuitStationScreen::new);
             event.register(ModContent.GEAR_MENU.get(), GearScreen::new);
         });
-        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, event ->
-                event.registerBlockEntityRenderer(ModBlockEntities.REPAIR_TABLE.get(), RepairTableRenderer::new));
+        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, event -> {
+            event.registerBlockEntityRenderer(ModBlockEntities.REPAIR_TABLE.get(), RepairTableRenderer::new);
+            event.registerBlockEntityRenderer(ModBlockEntities.SUIT_GANTRY.get(), SuitGantryRenderer::new);
+        });
         modBus.addListener(EntityRenderersEvent.RegisterLayerDefinitions.class, SuitModels::registerLayers);
         modBus.addListener(EntityRenderersEvent.AddLayers.class, IronModClient::addLayers);
         modBus.addListener(ModelEvent.RegisterAdditional.class, event -> {

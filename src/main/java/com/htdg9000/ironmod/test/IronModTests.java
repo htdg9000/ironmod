@@ -4,6 +4,7 @@ import com.htdg9000.ironmod.IronMod;
 import com.htdg9000.ironmod.block.RepairTableBlockEntity;
 import com.htdg9000.ironmod.item.ArcBraceletItem;
 import com.htdg9000.ironmod.item.SuitCaseItem;
+import com.htdg9000.ironmod.menu.GantrySession;
 import com.htdg9000.ironmod.menu.SuitStationContainer;
 import com.htdg9000.ironmod.menu.SuitStationMenu;
 import com.htdg9000.ironmod.registry.ModBlocks;
@@ -103,6 +104,30 @@ public class IronModTests {
         helper.assertTrue(helper.getLevel().getBlockState(placed).isAir(), "el bloque sigue ahi");
         helper.assertTrue(player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.SUIT_CHESTPLATE.get()), "sin traje");
         helper.assertTrue(SuitManager.gear(player).suit().has(SuitModule.VISOR), "perdio el modulo");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void gantryEditsWornSuit(GameTestHelper helper) {
+        FakePlayer player = player(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, caseWith(SuitModule.VISOR));
+        helper.assertTrue(SuitManager.deploy(player, InteractionHand.MAIN_HAND), "no se desplego");
+        SuitStationContainer container = GantrySession.container(player, other -> true);
+        SuitStationMenu menu = SuitStationMenu.gantry(1, player.getInventory(), container);
+
+        menu.paint(-1, 0, 0x123456);
+        helper.assertTrue(SuitManager.gear(player).suit().color(0, 0) == 0x123456, "no pinto");
+        helper.assertTrue(SuitCaseItem.data(player.getItemBySlot(EquipmentSlot.CHEST)).color(1, 0) == 0x123456,
+                "la pechera no cambio");
+
+        menu.quickMoveStack(player, 0);
+        helper.assertTrue(!container.getItem(0).isEmpty(), "se pudo sacar el maletin virtual");
+        menu.quickMoveStack(player, 1 + ModuleSlot.HEAD.ordinal());
+        helper.assertTrue(!SuitManager.gear(player).suit().has(SuitModule.VISOR), "el visor sigue en el traje");
+        helper.assertTrue(hasItem(player, new ItemStack(ModItems.MODULES.get(SuitModule.VISOR).get())), "sin visor");
+
+        SuitManager.retract(player);
+        helper.assertTrue(!menu.stillValid(player), "el editor sigue valido sin traje");
         helper.succeed();
     }
 

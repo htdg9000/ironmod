@@ -254,13 +254,13 @@ public final class ClientSmokeTest {
 
         // La secuencia de puesta: pisar el maletin abierto y fotografiar cada fase
         pause("pisar el maletin", 2, () -> {
-            look(mc, CameraType.THIRD_PERSON_FRONT, 0, 12);
+            look(mc, CameraType.THIRD_PERSON_FRONT, 0, -22);
             mc.options.hideGui = true;
             onServer(player -> {
                 player.getInventory().clearContent();
                 BlockPos placed = station.west(2);
                 player.teleportTo(player.serverLevel(), placed.getX() + 0.5, placed.getY(), placed.getZ() + 0.5,
-                        0F, 12F);
+                        0F, -22F);
             });
         });
         int[] waits = {4, 13, 10, 12, 30};

@@ -1,18 +1,18 @@
 {
   "variants": {
     "facing=north": {
-      "model": "ironmod:block/suit_case"
+      "model": "ironmod:block/suit_case_open"
     },
     "facing=east": {
-      "model": "ironmod:block/suit_case",
+      "model": "ironmod:block/suit_case_open",
       "y": 90
     },
     "facing=south": {
-      "model": "ironmod:block/suit_case",
+      "model": "ironmod:block/suit_case_open",
       "y": 180
     },
     "facing=west": {
-      "model": "ironmod:block/suit_case",
+      "model": "ironmod:block/suit_case_open",
       "y": 270
     }
   }

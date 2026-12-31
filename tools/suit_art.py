@@ -417,14 +417,14 @@ def write_case(assets, boxes=None, name="suit_case"):
                  "west": place(side), "up": place(top), "down": place(top)}
         for zone in "PSLB":
             own = {}
-            for name, (uv, zones) in faces.items():
+            for side_name, (uv, zones) in faces.items():
                 if zone in zones:
                     face = {"uv": uv, "texture": f"#{zone}"}
                     if zone in tints:
                         face["tintindex"] = tints[zone]
                     if zone == "L":
                         face["neoforge_data"] = {"block_light": 15, "sky_light": 15}
-                    own[name] = face
+                    own[side_name] = face
             if own:
                 elements.append({"from": start, "to": end, "faces": own})
 

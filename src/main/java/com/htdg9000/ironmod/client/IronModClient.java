@@ -1,5 +1,7 @@
 package com.htdg9000.ironmod.client;
 
+import com.htdg9000.ironmod.suit.SuitSequence;
+import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.minecraft.client.Minecraft;
@@ -73,6 +75,12 @@ public class IronModClient {
                 ModBlocks.SUIT_CASE.get()));
         modBus.addListener(RegisterClientExtensionsEvent.class, IronModClient::armorColors);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> SuitUpAnimation.tick());
+        // Quieto mientras se viste, pero sin el zoom que provocaria quedarse sin velocidad
+        NeoForge.EVENT_BUS.addListener(ComputeFovModifierEvent.class, event -> {
+            if (SuitUpAnimation.age(event.getPlayer()) < SuitSequence.END) {
+                event.setNewFovModifier(1.0F);
+            }
+        });
         // Con el editor abierto, ni el HUD ni la mano deben asomar detrás de la interfaz.
         NeoForge.EVENT_BUS.addListener(RenderGuiEvent.Pre.class, event -> {
             if (Minecraft.getInstance().screen instanceof SuitStationScreen) {

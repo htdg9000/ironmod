@@ -1,5 +1,8 @@
 package com.htdg9000.ironmod.client;
 
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.minecraft.client.Minecraft;
 import com.htdg9000.ironmod.IronMod;
 import com.htdg9000.ironmod.block.SuitCaseBlockEntity;
 import com.htdg9000.ironmod.item.SuitCaseItem;
@@ -69,6 +72,17 @@ public class IronModClient {
                         ? 0xFF000000 | SuitCaseItem.data(entity.stored()).color(1, tint) : -1,
                 ModBlocks.SUIT_CASE.get()));
         modBus.addListener(RegisterClientExtensionsEvent.class, IronModClient::armorColors);
+        // Con el editor abierto, ni el HUD ni la mano deben asomar detrás de la interfaz.
+        NeoForge.EVENT_BUS.addListener(RenderGuiEvent.Pre.class, event -> {
+            if (Minecraft.getInstance().screen instanceof SuitStationScreen) {
+                event.setCanceled(true);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener(RenderHandEvent.class, event -> {
+            if (Minecraft.getInstance().screen instanceof SuitStationScreen) {
+                event.setCanceled(true);
+            }
+        });
         modBus.addListener(RegisterGuiLayersEvent.class,
                 event -> event.registerAboveAll(IronMod.id("suit_hud"), SuitHud::render));
 

@@ -89,7 +89,7 @@ public class IronModTests {
         FakePlayer player = player(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, caseWith(SuitModule.VISOR));
         player.setShiftKeyDown(true);
-        BlockPos floor = helper.absolutePos(new BlockPos(3, 0, 3));
+        BlockPos floor = helper.absolutePos(new BlockPos(3, 1, 3)); // el suelo de la estructura
         player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false)));
         BlockPos placed = floor.above();

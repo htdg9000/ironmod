@@ -177,6 +177,22 @@ def rects(box):
             "inner": (u + d + w, v + d), "back": (u + 2 * d + w, v + d)}
 
 
+def metallic(face):
+    """Reparte el color principal en tres capas: brillo (H), medio (P) y sombra (D)."""
+    base = [row[:] for row in face.zone]
+    for j in range(face.h):
+        for i in range(face.w):
+            if base[j][i] != "P":
+                continue
+            value = face.value[j][i]
+            top = j == 0 or base[j - 1][i] != "P"
+            bottom = j == face.h - 1 or base[j + 1][i] != "P"
+            if value < 200 or (bottom and not top):
+                face.zone[j][i], face.value[j][i] = "D", 255 if value >= 200 else 205
+            elif (value == 255 and top) or (min(face.w, face.h) >= 4 and i + j == (face.w + face.h) // 3):
+                face.zone[j][i], face.value[j][i] = "H", 255
+
+
 def build():
     """Devuelve (piezas, altos de atlas, texturas {capa: {zona: imagen}})."""
     model = pieces()
@@ -184,11 +200,13 @@ def build():
     heights, textures = {}, {}
     for layer, boxes in layers.items():
         heights[layer] = pack(boxes)
-        images = {zone: Image.new("RGBA", (ATLAS_W * S, heights[layer] * S), (0, 0, 0, 0)) for zone in "PSLB"}
+        images = {zone: Image.new("RGBA", (ATLAS_W * S, heights[layer] * S), (0, 0, 0, 0)) for zone in "PSLBHD"}
         for box in boxes:
             if box.mirror_of is not None:
                 continue
             box.build_faces()
+            for face in box.faces.values():
+                metallic(face)
             for name, (fx, fy) in rects(box).items():
                 face = box.faces[name]
                 for j in range(face.h):
@@ -267,7 +285,7 @@ final class SuitModelLayers {
 
 def write(assets, java_path):
     model, heights, textures = build()
-    suffixes = {"P": "primary", "S": "secondary", "L": "lights", "B": "base"}
+    suffixes = {"P": "primary", "S": "secondary", "L": "lights", "B": "base", "H": "shine", "D": "shade"}
     folder = assets / "textures/models/armor"
     folder.mkdir(parents=True, exist_ok=True)
     for layer, images in textures.items():

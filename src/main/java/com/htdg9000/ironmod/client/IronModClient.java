@@ -13,7 +13,6 @@ import com.htdg9000.ironmod.registry.ModBlockEntities;
 import com.htdg9000.ironmod.registry.ModContent;
 import com.htdg9000.ironmod.registry.ModItems;
 import com.htdg9000.ironmod.suit.SuitData;
-import com.htdg9000.ironmod.suit.SuitManager;
 import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -124,9 +123,8 @@ public class IronModClient {
             @Override
             public int getArmorLayerTintColor(ItemStack stack, LivingEntity entity, ArmorMaterial.Layer layer,
                                               int layerIdx, int fallbackColor) {
-                if (stack.getItem() instanceof ArmorItem armor && layerIdx < SuitData.ZONES) {
-                    int piece = SuitManager.pieceIndex(armor.getEquipmentSlot());
-                    return 0xFF000000 | SuitCaseItem.data(stack).color(piece, layerIdx);
+                if (stack.getItem() instanceof ArmorItem armor) {
+                    return SuitModels.tint(stack, armor.getEquipmentSlot(), layerIdx);
                 }
                 return 0xFFFFFFFF;
             }

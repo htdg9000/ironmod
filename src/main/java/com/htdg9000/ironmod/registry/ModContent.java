@@ -71,7 +71,10 @@ public final class ModContent {
                             new ArmorMaterial.Layer(IronMod.id("suit"), "_secondary", false),
                             new ArmorMaterial.Layer(IronMod.id("suit"), "_lights", false),
                             // Fondo oscuro, sin tinte
-                            new ArmorMaterial.Layer(IronMod.id("suit"), "_base", false)),
+                            new ArmorMaterial.Layer(IronMod.id("suit"), "_base", false),
+                            // Brillo y sombra metalicos, derivados del color principal
+                            new ArmorMaterial.Layer(IronMod.id("suit"), "_shine", false),
+                            new ArmorMaterial.Layer(IronMod.id("suit"), "_shade", false)),
                     2.0F,
                     0.0F));
 

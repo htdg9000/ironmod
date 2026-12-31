@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 
 import suit_art
 
-SCHEMES = [(0xFFD673, 0x7D8381, 0xEBFFFA)]  # laton, gris, luz del pecho
+SCHEMES = [(0xF9C552, 0xACB0B6, 0xEBFFFA)]  # laton, gris, luz del pecho
 
 
 def corners(box, name):
@@ -36,8 +36,19 @@ def lerp(a, b, t):
     return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
 
 
+def metal_shine(color):
+    """Igual que SuitModels.shine."""
+    return sum(int((color >> s & 255) * 0.45 + light * 0.55) << s
+               for s, light in ((16, 255), (8, 250), (0, 214)))
+
+
+def metal_shade(color):
+    """Igual que SuitModels.shade."""
+    return sum(int((color >> s & 255) * k) << s for s, k in ((16, 0.80), (8, 0.64), (0, 0.52)))
+
+
 def quads(model, scheme, yaw, blaster):
-    colors = {"P": scheme[0], "S": scheme[1], "L": scheme[2]}
+    colors = {"P": scheme[0], "S": scheme[1], "L": scheme[2], "H": metal_shine(scheme[0]), "D": metal_shade(scheme[0])}
     sin, cos = math.sin(math.radians(yaw)), math.cos(math.radians(yaw))
     pitch = math.radians(8)
 

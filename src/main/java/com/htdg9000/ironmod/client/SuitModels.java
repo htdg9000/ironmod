@@ -65,9 +65,38 @@ public final class SuitModels {
         return IronMod.id("textures/models/armor/suit_layer_" + layer + "_" + zone + ".png");
     }
 
-    private static int color(ItemStack stack, EquipmentSlot slot, int zone) {
+    /** Capas de textura del traje, en el mismo orden que las del material. */
+    private static final String[] TEXTURE_LAYERS = {"primary", "secondary", "lights", "base", "shine", "shade"};
+
+    /**
+     * Color de cada capa. El brillo y la sombra salen del color principal, para que
+     * cualquier color elegido parezca metal.
+     */
+    static int tint(ItemStack stack, EquipmentSlot slot, int layer) {
         int piece = com.htdg9000.ironmod.suit.SuitManager.pieceIndex(slot);
-        return 0xFF000000 | SuitCaseItem.data(stack).color(piece, zone);
+        var data = SuitCaseItem.data(stack);
+        return 0xFF000000 | switch (layer) {
+            case 0, 1, 2 -> data.color(piece, layer);
+            case 4 -> shine(data.color(piece, 0));
+            case 5 -> shade(data.color(piece, 0));
+            default -> 0xFFFFFF;
+        };
+    }
+
+    /** Mezcla con un blanco calido. */
+    private static int shine(int color) {
+        int red = (int) ((color >> 16 & 0xFF) * 0.45F + 255 * 0.55F);
+        int green = (int) ((color >> 8 & 0xFF) * 0.45F + 250 * 0.55F);
+        int blue = (int) ((color & 0xFF) * 0.45F + 214 * 0.55F);
+        return red << 16 | green << 8 | blue;
+    }
+
+    /** Oscurece tirando a cobrizo, como las sombras del laton de Create. */
+    private static int shade(int color) {
+        int red = (int) ((color >> 16 & 0xFF) * 0.80F);
+        int green = (int) ((color >> 8 & 0xFF) * 0.64F);
+        int blue = (int) ((color & 0xFF) * 0.52F);
+        return red << 16 | green << 8 | blue;
     }
 
     /** El brazo del traje en primera persona. Devuelve false si no lleva la pechera. */
@@ -83,12 +112,11 @@ public final class SuitModels {
         part.visible = true;
         part.setPos(right ? -5 : 5, 2, 0);
         part.setRotation(0, 0, right ? 0.1F : -0.1F);
-        String[] zones = {"primary", "secondary", "lights", "base"};
-        for (int zone = 0; zone < zones.length; zone++) {
+        for (int layer = 0; layer < TEXTURE_LAYERS.length; layer++) {
             VertexConsumer consumer = buffers.getBuffer(
-                    RenderType.armorCutoutNoCull(texture(EquipmentSlot.CHEST, zones[zone])));
-            int tint = zone < 3 ? color(stack, EquipmentSlot.CHEST, zone) : 0xFFFFFFFF;
-            part.render(pose, consumer, light, OverlayTexture.NO_OVERLAY, tint);
+                    RenderType.armorCutoutNoCull(texture(EquipmentSlot.CHEST, TEXTURE_LAYERS[layer])));
+            part.render(pose, consumer, light, OverlayTexture.NO_OVERLAY,
+                    tint(stack, EquipmentSlot.CHEST, layer));
         }
         return true;
     }

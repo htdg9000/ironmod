@@ -24,9 +24,9 @@ final class SuitModelLayers {
                 PartPose.offset(0F, 0F, 0F));
         head.addOrReplaceChild("faceplate", CubeListBuilder.create()
                 .texOffs(20, 16).mirror(false)
-                .addBox(-3F, -5F, -4.95F, 6F, 5F, 1F, new CubeDeformation(0F, 0F, 0F))
+                .addBox(-3F, -5F, -4.95F, 6F, 5F, 1F, new CubeDeformation(0.4F, 0.5F, 0F))
                 .texOffs(52, 16).mirror(false)
-                .addBox(-3F, -7.5F, -4.85F, 6F, 2F, 1F, new CubeDeformation(0F, 0F, 0F)), PartPose.ZERO);
+                .addBox(-3F, -7.5F, -4.85F, 6F, 2F, 1F, new CubeDeformation(0.4F, 0F, 0F)), PartPose.ZERO);
         root.addOrReplaceChild("body", CubeListBuilder.create(),
                 PartPose.offset(0F, 0F, 0F));
         root.addOrReplaceChild("right_arm", CubeListBuilder.create(),

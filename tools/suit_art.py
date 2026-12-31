@@ -106,9 +106,9 @@ def pieces():
             back=HEAD_SIDE, inflate=(0.5, 0.5, 0.5)),
         # mascara con visor en T
         Box("head", (-3, -5, -4.95), (6, 5, 1), g("GGGGGG kkkkkk GGkkGG gGhhGg gggggg"),
-            rows(1, "GGGgg"), top=["GGGGGG"], child="faceplate"),
+            rows(1, "GGGgg"), top=["GGGGGG"], child="faceplate", inflate=(0.4, 0.5, 0)),
         # refuerzo sobre la frente
-        Box("head", (-3, -7.5, -4.85), (6, 2, 1), g("GGGGGG .gggg."), rows(1, "Gg"), top=["GGGGGG"], child="faceplate"),
+        Box("head", (-3, -7.5, -4.85), (6, 2, 1), g("GGGGGG .gggg."), rows(1, "Gg"), top=["GGGGGG"], child="faceplate", inflate=(0.4, 0, 0)),
         ears,
         Box("head", (-5.2, -6.5, -2), (1, 4, 4), ears.front, ears.side, top=ears.top, mirror_of=ears),
     ]

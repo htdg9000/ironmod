@@ -21,7 +21,7 @@ public class SmallArmRenderer implements BlockEntityRenderer<SmallArmBlockEntity
         pose.pushPose();
         pose.translate(0.5, 0, 0.5);
         pose.scale(SCALE, SCALE, SCALE);
-        pose.translate(-0.5, -2 / 16.0, -0.5);
+        pose.translate(-0.5, -5 / 16.0, -0.5);
         GantryArmRenderer.pose(arm, partialTick, pose, buffers.getBuffer(RenderType.solid()), light, false);
         pose.popPose();
     }

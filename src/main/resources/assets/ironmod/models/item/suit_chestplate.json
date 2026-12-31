@@ -4,6 +4,8 @@
     "layer0": "ironmod:item/suit_case_primary",
     "layer1": "ironmod:item/suit_case_secondary",
     "layer2": "ironmod:item/suit_case_lights",
-    "layer3": "ironmod:item/suit_case_base"
+    "layer3": "ironmod:item/suit_case_base",
+    "layer4": "ironmod:item/suit_case_shine",
+    "layer5": "ironmod:item/suit_case_shade"
   }
 }

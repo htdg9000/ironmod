@@ -56,7 +56,8 @@ def item_model(name, *layers):
 def case_textures():
     images = suit_art.icon()
     layers = []
-    for zone, suffix in (("P", "primary"), ("S", "secondary"), ("L", "lights"), ("B", "base")):
+    for zone, suffix in (("P", "primary"), ("S", "secondary"), ("L", "lights"), ("B", "base"),
+                         ("H", "shine"), ("D", "shade")):
         layers.append(f"suit_case_{suffix}")
         save(images[zone], ASSETS / f"textures/item/suit_case_{suffix}.png")
     suit_art.write_case(ASSETS)  # el maletin es un modelo 3D

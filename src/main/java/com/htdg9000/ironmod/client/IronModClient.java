@@ -14,7 +14,6 @@ import com.htdg9000.ironmod.ponder.ModPonderPlugin;
 import com.htdg9000.ironmod.registry.ModBlockEntities;
 import com.htdg9000.ironmod.registry.ModContent;
 import com.htdg9000.ironmod.registry.ModItems;
-import com.htdg9000.ironmod.suit.SuitData;
 import net.createmod.ponder.foundation.PonderIndex;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -69,9 +68,9 @@ public class IronModClient {
         });
         modBus.addListener(RegisterColorHandlersEvent.Item.class, IronModClient::itemColors);
         modBus.addListener(RegisterColorHandlersEvent.Block.class, event -> event.register(
-                (state, level, pos, tint) -> level != null && pos != null && tint >= 0 && tint < SuitData.ZONES
+                (state, level, pos, tint) -> level != null && pos != null && tint >= 0
                         && level.getBlockEntity(pos) instanceof SuitCaseBlockEntity entity
-                        ? 0xFF000000 | SuitCaseItem.data(entity.stored()).color(1, tint) : -1,
+                        ? SuitModels.tint(SuitCaseItem.data(entity.stored()), 1, tint) : -1,
                 ModBlocks.SUIT_CASE.get()));
         modBus.addListener(RegisterClientExtensionsEvent.class, IronModClient::armorColors);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> SuitUpAnimation.tick());
@@ -115,8 +114,7 @@ public class IronModClient {
 
     private static void itemColors(RegisterColorHandlersEvent.Item event) {
         event.register((stack, layer) -> {
-            SuitData data = SuitCaseItem.data(stack);
-            return layer >= 0 && layer < SuitData.ZONES ? 0xFF000000 | data.color(1, layer) : 0xFFFFFFFF;
+            return SuitModels.tint(SuitCaseItem.data(stack), 1, layer);
         }, ModItems.SUIT_CASE.get(), ModItems.SUIT_HELMET.get(), ModItems.SUIT_CHESTPLATE.get(),
                 ModItems.SUIT_LEGGINGS.get(), ModItems.SUIT_BOOTS.get());
     }

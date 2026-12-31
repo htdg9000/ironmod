@@ -98,7 +98,7 @@ public class SuitGearLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
         for (int side = -1; side < Direction.values().length; side++) {
             Direction face = side < 0 ? null : Direction.values()[side];
             for (BakedQuad quad : model.getQuads(state, face, random, ModelData.EMPTY, null)) {
-                int color = quad.isTinted() ? data.color(1, quad.getTintIndex()) : 0xFFFFFF;
+                int color = quad.isTinted() ? SuitModels.tint(data, 1, quad.getTintIndex()) : 0xFFFFFF;
                 consumer.putBulkData(pose.last(), quad, (color >> 16 & 0xFF) / 255F, (color >> 8 & 0xFF) / 255F,
                         (color & 0xFF) / 255F, 1F, light, OverlayTexture.NO_OVERLAY);
             }

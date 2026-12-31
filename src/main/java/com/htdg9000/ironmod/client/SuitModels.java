@@ -1,5 +1,6 @@
 package com.htdg9000.ironmod.client;
 
+import com.htdg9000.ironmod.suit.SuitData;
 import com.htdg9000.ironmod.suit.SuitSequence;
 import com.htdg9000.ironmod.IronMod;
 import com.htdg9000.ironmod.item.SuitCaseItem;
@@ -81,7 +82,11 @@ public final class SuitModels {
      */
     static int tint(ItemStack stack, EquipmentSlot slot, int layer) {
         int piece = com.htdg9000.ironmod.suit.SuitManager.pieceIndex(slot);
-        var data = SuitCaseItem.data(stack);
+        return tint(SuitCaseItem.data(stack), piece, layer);
+    }
+
+    /** Lo mismo para cualquier cosa pintada con los colores de una pieza, como el maletin. */
+    static int tint(SuitData data, int piece, int layer) {
         return 0xFF000000 | switch (layer) {
             case 0, 1, 2 -> data.color(piece, layer);
             case 4 -> shine(data.color(piece, 0));

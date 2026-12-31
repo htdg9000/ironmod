@@ -302,12 +302,14 @@ def icon():
             ".GGBBBBBBBBBBGG. .GBbbbbbbbbbbBG. .BbbbbhhhhbbbbB. .dddGdhWWhdGddd. .BbbbbhWWhbbbbB. "
             ".BbbbbbhhbbbbbB. .GbbbbbbbbbbbbG. .GGddddddddddGG. ................ ................ "
             "................")
-    images = {zone: Image.new("RGBA", (16, 16), (0, 0, 0, 0)) for zone in "PSLB"}
-    for y, row in enumerate(art):
-        assert len(row) == 16, row
-        for x, key in enumerate(row):
-            if key != ".":
-                zone, value = TEXELS[key]
+    images = {zone: Image.new("RGBA", (16, 16), (0, 0, 0, 0)) for zone in "PSLBHD"}
+    face = Face(art)
+    metallic(face)
+    for y in range(face.h):
+        for x in range(face.w):
+            zone = face.zone[y][x]
+            if zone is not None:
+                value = face.value[y][x]
                 color = value if zone == "B" else (value, value, value)
                 images[zone].putpixel((x, y), (*color, 255))
     return images
@@ -385,7 +387,7 @@ def open_boxes():
 def write_case(assets, boxes=None, name="suit_case"):
     """Modelo de bloque e item del maletin, con una textura por zona de color."""
     size = 64
-    images = {zone: Image.new("RGBA", (size, size), (0, 0, 0, 0)) for zone in "PSLB"}
+    images = {zone: Image.new("RGBA", (size, size), (0, 0, 0, 0)) for zone in "PSLBHD"}
     places, cursor = {}, [0, 0, 0]  # x, y, alto del estante
 
     def place(grid):
@@ -396,18 +398,21 @@ def write_case(assets, boxes=None, name="suit_case"):
                 cursor[0], cursor[1], cursor[2] = 0, cursor[1] + cursor[2], 0
             x, y = cursor[0], cursor[1]
             assert y + h <= size
-            for j, row in enumerate(key):
-                for i, c in enumerate(row):
-                    if c != ".":
-                        zone, value = TEXELS[c]
+            face = Face(list(key))
+            metallic(face)
+            for j in range(h):
+                for i in range(w):
+                    zone = face.zone[j][i]
+                    if zone is not None:
+                        value = face.value[j][i]
                         color = value if zone == "B" else (value, value, value)
                         images[zone].putpixel((x + i, y + j), (*color, 255))
-            zones = {TEXELS[c][0] for row in key for c in row if c != "."}
+            zones = {zone for row in face.zone for zone in row if zone is not None}
             places[key] = ([x / 4, y / 4, (x + w) / 4, (y + h) / 4], zones)
             cursor[0], cursor[2] = x + w, max(cursor[2], h)
         return places[key]
 
-    tints = {"P": 0, "S": 1, "L": 2}
+    tints = {"P": 0, "S": 1, "L": 2, "H": 4, "D": 5}  # como las capas del traje
     elements = []
     for (x, y, z), (w, h, d), front, side, top, inflate in boxes or case_boxes():
         start = [8 - x - w - inflate, 10.2 - y - h - inflate, z + 8 - inflate]
@@ -415,7 +420,7 @@ def write_case(assets, boxes=None, name="suit_case"):
         start, end = ([round(v, 3) for v in point] for point in (start, end))
         faces = {"north": place(front), "south": place(front), "east": place(side),
                  "west": place(side), "up": place(top), "down": place(top)}
-        for zone in "PSLB":
+        for zone in "PSLBHD":
             own = {}
             for side_name, (uv, zones) in faces.items():
                 if zone in zones:
@@ -428,7 +433,7 @@ def write_case(assets, boxes=None, name="suit_case"):
             if own:
                 elements.append({"from": start, "to": end, "faces": own})
 
-    names = {"P": "primary", "S": "secondary", "L": "lights", "B": "base"}
+    names = {"P": "primary", "S": "secondary", "L": "lights", "B": "base", "H": "shine", "D": "shade"}
     for zone, image in images.items():
         path = assets / f"textures/block/{name}_{names[zone]}.png"
         path.parent.mkdir(parents=True, exist_ok=True)

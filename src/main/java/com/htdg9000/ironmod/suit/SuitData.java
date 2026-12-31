@@ -27,7 +27,7 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
     public static final int BATTERY_BONUS = 2400;
     public static final int MIN_DEPLOY_INTEGRITY = 40;
 
-    private static final int[] DEFAULT_ZONE_COLORS = {0xECC46E, 0xACB0B6, 0xEBFFFA};
+    private static final int[] DEFAULT_ZONE_COLORS = {0xFFD673, 0x7D8381, 0xEBFFFA};
 
     public static final Codec<SuitData> CODEC = RecordCodecBuilder.create(instance -> instance.group(
             Codec.INT.listOf().fieldOf("colors").forGetter(SuitData::colors),

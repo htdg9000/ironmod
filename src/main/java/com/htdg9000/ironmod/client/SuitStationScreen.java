@@ -43,12 +43,12 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
             SuitModule.STEALTH_DRONE, SuitModule.BLASTER, SuitModule.THRUSTER};
 
     private static final int[] PALETTE = {
-            0xECC46E, 0xB98F45, 0xC46A45, 0x7A5230,
+            0xFFD673, 0xB98F45, 0xC46A45, 0x7A5230,
             0xD6372E, 0x8E1F2B, 0xE8772E, 0xF2C230,
             0x5E9B34, 0x2F6B45, 0x2A8C8C, 0x7FF0E6,
             0x3C6FD1, 0x23356B, 0x6B3FA0, 0xC052B0,
             0xE88FA8, 0xEBFFFA, 0xFFFFFF, 0xFFE9A8,
-            0xACB0B6, 0x4C5258, 0x23262B, 0x101010
+            0x7D8381, 0x4C5258, 0x23262B, 0x101010
     };
     private static final int SWATCH = 12;
     private static final int SWATCH_X = 56;

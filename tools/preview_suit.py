@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 
 import suit_art
 
-SCHEMES = [(0xECC46E, 0xACB0B6, 0xEBFFFA)]  # laton, gris, luz del pecho
+SCHEMES = [(0xFFD673, 0x7D8381, 0xEBFFFA)]  # laton, gris, luz del pecho
 
 
 def corners(box, name):

@@ -1,5 +1,6 @@
 package com.htdg9000.ironmod.client;
 
+import com.htdg9000.ironmod.IronMod;
 import com.htdg9000.ironmod.item.SuitCaseItem;
 import com.htdg9000.ironmod.item.SuitModuleItem;
 import com.htdg9000.ironmod.menu.SuitStationMenu;
@@ -9,8 +10,6 @@ import com.htdg9000.ironmod.suit.SuitData;
 import com.htdg9000.ironmod.suit.SuitManager;
 import com.htdg9000.ironmod.suit.SuitModule;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import com.htdg9000.ironmod.registry.ModItems;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -21,16 +20,18 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.lwjgl.glfw.GLFW;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
 
 import java.util.Locale;
 
 public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> {
-    private static final int[] PALETTE = {
-            0xB98F45, 0xD9B45B, 0xC46A45, 0x8B8F94, 0x4C5258, 0x23262B, 0xE9E6DC, 0x8E1F2B,
-            0xD6372E, 0xE8772E, 0xF2C230, 0x5E9B34, 0x2F6B45, 0x2A8C8C, 0x3C6FD1, 0x23356B,
-            0x6B3FA0, 0xC052B0, 0xE88FA8, 0x7A5230, 0x7FF0E6, 0xFFFFFF, 0xFFE9A8, 0x101010
-    };
     private static final EquipmentSlot[] ARMOR = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
@@ -41,20 +42,33 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     private static final SuitModule[] HINTS = {SuitModule.VISOR, SuitModule.PLATING,
             SuitModule.STEALTH_DRONE, SuitModule.BLASTER, SuitModule.THRUSTER};
 
-    private static final int SWATCH = 16;
-    private static final int COLUMNS = 12;
-    private static final int SWATCH_X = 64;
-    private static final int SWATCH_Y = 158;
-    private static final int TEXT = 0xFFFFFFFF;
+    private static final int WHEEL_SIZE = 64;
+    private static final int WHEEL_X = 92;
+    private static final int WHEEL_Y = 162;
+    private static final int VALUE_X = 165;
+    private static final int RESET_X = 182;
+    private static final int RESET_Y = 208;
+    private static final int TEXT = 0xFFF4EBDD;
+    private static final int MUTED = 0xFFB9AC98;
     private static final int ACCENT = 0xFFE8C46E;
-    private static final int SHADE = 0xA0101014;
+    private static final int BRASS = 0xFF9C7434;
+    private static final int OUTLINE = 0xFF1A130B;
+    private static final int PANEL = 0xE61D1916;
+    private static ResourceLocation wheel;
 
     private int tab = 0;
     private int piece = -1;
     private int zone = 0;
-    private EditBox hex;
-    private Button apply;
     private ArmorStand preview;
+    private float hue;
+    private float saturation;
+    private float value = 1;
+    /** Ultimo color recibido del maletin; -1 obliga a releerlo. */
+    private int seen = -1;
+    /** Color elegido pendiente de enviar; -1 si no hay. */
+    private int pending = -1;
+    /** 0 = nada, 1 = rueda, 2 = barra de brillo. */
+    private int dragging = 0;
 
     public SuitStationScreen(SuitStationMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -65,13 +79,6 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     @Override
     protected void init() {
         super.init();
-        hex = new EditBox(font, leftPos + 96, topPos + 196, 72, 16, Component.translatable("gui.ironmod.hex"));
-        hex.setMaxLength(7);
-        hex.setHint(Component.literal("#RRGGBB"));
-        hex.setFilter(text -> text.matches("#?[0-9a-fA-F]{0,6}"));
-        addRenderableWidget(hex);
-        apply = addRenderableWidget(Button.builder(Component.translatable("gui.ironmod.apply"), button -> applyHex())
-                .bounds(leftPos + 172, topPos + 195, 52, 18).build());
         showTab(tab);
     }
 
@@ -79,22 +86,83 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     public void showTab(int next) {
         tab = next;
         menu.showSlots(tab == 0);
-        hex.visible = tab == 1;
-        hex.setFocused(false);
-        apply.visible = tab == 1;
+        dragging = 0;
+        seen = -1;
     }
 
-    private void paint(int color) {
+    private void paint(int target, int color) {
         if (menu.hasCase()) {
-            PacketDistributor.sendToServer(new ColorPayload(menu.containerId, piece, zone, color));
+            PacketDistributor.sendToServer(new ColorPayload(menu.containerId, piece, target, color));
         }
     }
 
-    private void applyHex() {
-        String text = hex.getValue().replace("#", "");
-        if (text.length() == 6) {
-            paint(Integer.parseInt(text.toUpperCase(Locale.ROOT), 16));
+    /** Devuelve las tres zonas de la pieza elegida a sus colores de fabrica. */
+    private void reset() {
+        for (int i = 0; i < ZONE_KEYS.length; i++) {
+            paint(i, SuitData.defaultColor(i));
         }
+        pending = -1;
+        seen = -1;
+    }
+
+    /** Se envia como mucho una vez por tick mientras se arrastra. */
+    private void flush() {
+        if (pending >= 0) {
+            paint(zone, pending);
+            pending = -1;
+        }
+    }
+
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        flush();
+    }
+
+    private int picked() {
+        return java.awt.Color.HSBtoRGB(hue, saturation, value) & 0xFFFFFF;
+    }
+
+    private void pick(double mouseX, double mouseY) {
+        if (dragging == 1) {
+            double dx = mouseX - (leftPos + WHEEL_X + WHEEL_SIZE / 2.0);
+            double dy = mouseY - (topPos + WHEEL_Y + WHEEL_SIZE / 2.0);
+            hue = (float) (Math.atan2(dy, dx) / (Math.PI * 2));
+            if (hue < 0) {
+                hue += 1;
+            }
+            saturation = (float) Math.min(1, Math.sqrt(dx * dx + dy * dy) / (WHEEL_SIZE / 2.0));
+        } else {
+            value = (float) Math.max(0, Math.min(1, 1 - (mouseY - topPos - WHEEL_Y) / WHEEL_SIZE));
+        }
+        pending = picked();
+    }
+
+    /** Disco de tono y saturacion a brillo maximo; el brillo se aplica al dibujarlo. */
+    private static ResourceLocation wheelTexture() {
+        if (wheel == null) {
+            int size = WHEEL_SIZE * 2;
+            NativeImage image = new NativeImage(size, size, true);
+            for (int y = 0; y < size; y++) {
+                for (int x = 0; x < size; x++) {
+                    double dx = x + 0.5 - size / 2.0;
+                    double dy = y + 0.5 - size / 2.0;
+                    double distance = Math.sqrt(dx * dx + dy * dy) / (size / 2.0);
+                    if (distance > 1) {
+                        image.setPixelRGBA(x, y, 0);
+                        continue;
+                    }
+                    int rgb = java.awt.Color.HSBtoRGB((float) (Math.atan2(dy, dx) / (Math.PI * 2)),
+                            (float) distance, 1);
+                    // NativeImage guarda los pixeles como ABGR
+                    image.setPixelRGBA(x, y, 0xFF000000 | (rgb & 0x00FF00)
+                            | (rgb & 0xFF) << 16 | (rgb >> 16 & 0xFF));
+                }
+            }
+            wheel = IronMod.id("dynamic/color_wheel");
+            Minecraft.getInstance().getTextureManager().register(wheel, new DynamicTexture(image));
+        }
+        return wheel;
     }
 
     // ------------------------------------------------------------------ zonas pulsables
@@ -110,30 +178,47 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         for (int i = 0; i < TAB_KEYS.length; i++) {
-            if (inside(mouseX, mouseY, tabX(i), topPos + 2, 86, 14)) {
+            if (inside(mouseX, mouseY, tabX(i), topPos + 1, 86, 16)) {
                 showTab(i);
+                playClick();
                 return true;
             }
         }
         if (tab == 1) {
+            flush();
             for (int i = 0; i < PIECE_KEYS.length; i++) {
                 if (inside(mouseX, mouseY, leftPos + 24, topPos + 30 + i * 18, 80, 14)) {
                     piece = i - 1;
+                    seen = -1;
+                    playClick();
                     return true;
                 }
             }
             for (int i = 0; i < ZONE_KEYS.length; i++) {
                 if (inside(mouseX, mouseY, leftPos + 216, topPos + 48 + i * 18, 80, 14)) {
                     zone = i;
+                    seen = -1;
+                    playClick();
                     return true;
                 }
             }
-            for (int i = 0; i < PALETTE.length; i++) {
-                if (inside(mouseX, mouseY, leftPos + SWATCH_X + (i % COLUMNS) * SWATCH,
-                        topPos + SWATCH_Y + (i / COLUMNS) * SWATCH, SWATCH, SWATCH)) {
-                    paint(PALETTE[i]);
+            if (button == 0 && menu.hasCase()) {
+                double dx = mouseX - (leftPos + WHEEL_X + WHEEL_SIZE / 2.0);
+                double dy = mouseY - (topPos + WHEEL_Y + WHEEL_SIZE / 2.0);
+                if (dx * dx + dy * dy <= WHEEL_SIZE * WHEEL_SIZE / 4.0) {
+                    dragging = 1;
+                } else if (inside(mouseX, mouseY, leftPos + VALUE_X - 2, topPos + WHEEL_Y, 14, WHEEL_SIZE)) {
+                    dragging = 2;
+                }
+                if (dragging != 0) {
+                    pick(mouseX, mouseY);
                     return true;
                 }
+            }
+            if (inside(mouseX, mouseY, leftPos + RESET_X, topPos + RESET_Y, 52, 18)) {
+                reset();
+                playClick();
+                return true;
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
@@ -145,18 +230,28 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
         return false;
     }
 
+    private void playClick() {
+        Minecraft.getInstance().getSoundManager()
+                .play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+    }
+
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        // Mientras se escribe el color, la tecla del inventario no cierra la pantalla
-        if (hex != null && hex.isFocused() && keyCode != GLFW.GLFW_KEY_ESCAPE) {
-            if (keyCode == GLFW.GLFW_KEY_ENTER) {
-                applyHex();
-            } else {
-                hex.keyPressed(keyCode, scanCode, modifiers);
-            }
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (dragging != 0) {
+            pick(mouseX, mouseY);
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (dragging != 0) {
+            dragging = 0;
+            flush();
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
     }
 
     // ------------------------------------------------------------------ dibujo
@@ -188,42 +283,84 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
         }
     }
 
-    private void box(GuiGraphics graphics, int x, int y, int width, int height, boolean selected) {
-        graphics.fill(x, y, x + width, y + height, selected ? ACCENT : 0xFF55555C);
-        graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xF0101014);
+    /** Marco de laton con remaches, al estilo de Create. */
+    private void panel(GuiGraphics graphics, int x, int y, int width, int height) {
+        graphics.fill(x + 1, y, x + width - 1, y + height, OUTLINE);
+        graphics.fill(x, y + 1, x + width, y + height - 1, OUTLINE);
+        graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, BRASS);
+        graphics.fill(x + 1, y + 1, x + width - 1, y + 2, ACCENT);
+        graphics.fill(x + 3, y + 3, x + width - 3, y + height - 3, OUTLINE);
+        graphics.fill(x + 4, y + 4, x + width - 4, y + height - 4, PANEL);
+        for (int cx : new int[] {x + 1, x + width - 3}) {
+            for (int cy : new int[] {y + 1, y + height - 3}) {
+                graphics.fill(cx, cy, cx + 2, cy + 2, 0xFFFFE9B0);
+            }
+        }
     }
 
-    private void option(GuiGraphics graphics, Component text, int x, int y, int width, boolean selected,
-                        int mouseX, int mouseY) {
-        box(graphics, x, y, width, 14, selected || inside(mouseX, mouseY, x, y, width, 14));
-        graphics.drawCenteredString(font, text, x + width / 2, y + 3, selected ? ACCENT : TEXT);
+    private void box(GuiGraphics graphics, int x, int y, int width, int height, boolean selected) {
+        graphics.fill(x, y, x + width, y + height, OUTLINE);
+        graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, selected ? ACCENT : 0xFF6B5A3E);
+        graphics.fill(x + 2, y + 2, x + width - 2, y + height - 2, 0xF2141210);
+    }
+
+    /** Placa: de laton cuando esta elegida, oscura si no. */
+    private void option(GuiGraphics graphics, Component text, int x, int y, int width, int height,
+                        boolean selected, int mouseX, int mouseY) {
+        boolean hover = inside(mouseX, mouseY, x, y, width, height);
+        graphics.fill(x, y, x + width, y + height, OUTLINE);
+        graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1,
+                selected ? 0xFFD9B45B : hover ? 0xFF4A3F31 : 0xFF2B2621);
+        graphics.fill(x + 1, y + 1, x + width - 1, y + 2, selected ? 0xFFFFE9B0 : 0xFF5C503F);
+        graphics.fill(x + 1, y + height - 2, x + width - 1, y + height - 1, selected ? BRASS : 0xFF1F1B17);
+        graphics.drawString(font, text, x + (width - font.width(text)) / 2, y + (height - 8) / 2,
+                selected ? OUTLINE : TEXT, false);
     }
 
     private void bar(GuiGraphics graphics, int x, int value, int max, int color) {
-        int top = topPos + 22;
-        int height = 118;
-        box(graphics, x, top, 8, height, false);
+        int top = topPos + 24;
+        int height = 114;
+        box(graphics, x - 1, top - 1, 10, height + 2, false);
         int filled = max <= 0 ? 0 : (height - 2) * Math.min(value, max) / max;
-        graphics.fill(x + 1, top + height - 1 - filled, x + 7, top + height - 1, color);
+        int bottom = top + height - 1;
+        graphics.fill(x + 1, bottom - filled, x + 7, bottom, color);
+        graphics.fill(x + 1, bottom - filled, x + 3, bottom, 0x40FFFFFF);
+        for (int y = bottom - 11; y > top; y -= 11) {
+            graphics.fill(x + 1, y, x + 7, y + 1, 0x90141210);
+        }
     }
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         for (int i = 0; i < TAB_KEYS.length; i++) {
             option(graphics, Component.translatable("gui.ironmod.tab." + TAB_KEYS[i]),
-                    tabX(i), topPos + 2, 86, tab == i, mouseX, mouseY);
+                    tabX(i), topPos + 1, 86, 16, tab == i, mouseX, mouseY);
         }
+        renderPedestal(graphics);
         renderPreview(graphics, mouseX, mouseY);
         renderBars(graphics);
         if (!menu.isLocked()) {
             Slot caseSlot = menu.slots.get(0);
-            box(graphics, leftPos + caseSlot.x - 1, topPos + caseSlot.y - 1, 18, 18, !caseSlot.hasItem());
+            box(graphics, leftPos + caseSlot.x - 2, topPos + caseSlot.y - 2, 20, 20, !caseSlot.hasItem());
         }
         if (tab == 0) {
             renderModules(graphics);
         } else {
             renderColors(graphics, mouseX, mouseY);
         }
+    }
+
+    /** Peana eliptica bajo la armadura. */
+    private void renderPedestal(GuiGraphics graphics) {
+        int cx = leftPos + 160;
+        int cy = topPos + 129;
+        for (int dy = -7; dy <= 7; dy++) {
+            int half = (int) (44 * Math.sqrt(1 - dy * dy / 56.0));
+            graphics.fill(cx - half, cy + dy, cx + half, cy + dy + 1, 0xB0141210);
+            graphics.fill(cx - half, cy + dy, cx - half + 3, cy + dy + 1, BRASS);
+            graphics.fill(cx + half - 3, cy + dy, cx + half, cy + dy + 1, BRASS);
+        }
+        graphics.fill(cx - 20, cy + 7, cx + 20, cy + 8, ACCENT);
     }
 
     private void renderModules(GuiGraphics graphics) {
@@ -235,8 +372,9 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
             boolean left = menuSlot.x < imageWidth / 2;
             Component label = Component.translatable("gui.ironmod.module." + slot.key());
             int textX = left ? x + 18 - font.width(label) : x - 2;
-            graphics.fill(textX - 3, y - 13, textX + font.width(label) + 3, y - 3, SHADE);
-            graphics.drawString(font, label, textX, y - 12, TEXT, false);
+            graphics.fill(textX - 4, y - 14, textX + font.width(label) + 4, y - 3, OUTLINE);
+            graphics.fill(textX - 3, y - 13, textX + font.width(label) + 3, y - 3, PANEL);
+            graphics.drawString(font, label, textX, y - 12, menuSlot.hasItem() ? ACCENT : TEXT, false);
             box(graphics, x - 2, y - 2, 20, 20, menuSlot.hasItem());
             if (!menuSlot.hasItem()) {
                 graphics.renderFakeItem(new ItemStack(ModItems.MODULES.get(HINTS[i]).get()), x, y);
@@ -246,7 +384,7 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
                 graphics.pose().popPose();
             }
         }
-        graphics.fill(leftPos + 76, topPos + 152, leftPos + 244, topPos + 234, SHADE);
+        panel(graphics, leftPos + 72, topPos + 148, 176, 88);
         for (Slot slot : menu.slots) {
             if (slot.index > ModuleSlot.values().length) {
                 box(graphics, leftPos + slot.x - 1, topPos + slot.y - 1, 18, 18, false);
@@ -255,21 +393,68 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     }
 
     private void renderColors(GuiGraphics graphics, int mouseX, int mouseY) {
+        panel(graphics, leftPos + 20, topPos + 24, 88, 100);
         for (int i = 0; i < PIECE_KEYS.length; i++) {
             option(graphics, Component.translatable("gui.ironmod.piece." + PIECE_KEYS[i]),
-                    leftPos + 24, topPos + 30 + i * 18, 80, piece == i - 1, mouseX, mouseY);
+                    leftPos + 24, topPos + 30 + i * 18, 80, 16, piece == i - 1, mouseX, mouseY);
         }
+        panel(graphics, leftPos + 212, topPos + 42, 88, 64);
+        SuitData data = menu.hasCase() ? SuitCaseItem.data(menu.caseStack()) : null;
         for (int i = 0; i < ZONE_KEYS.length; i++) {
+            int y = topPos + 48 + i * 18;
             option(graphics, Component.translatable("gui.ironmod.zone." + ZONE_KEYS[i]),
-                    leftPos + 216, topPos + 48 + i * 18, 80, zone == i, mouseX, mouseY);
+                    leftPos + 216, y, 80, 16, zone == i, mouseX, mouseY);
+            if (data != null) {
+                // Muestra del color actual junto al nombre de cada zona
+                graphics.fill(leftPos + 219, y + 4, leftPos + 227, y + 12, OUTLINE);
+                graphics.fill(leftPos + 220, y + 5, leftPos + 226, y + 11,
+                        0xFF000000 | data.color(Math.max(piece, 0), i));
+            }
         }
-        for (int i = 0; i < PALETTE.length; i++) {
-            int x = leftPos + SWATCH_X + (i % COLUMNS) * SWATCH;
-            int y = topPos + SWATCH_Y + (i / COLUMNS) * SWATCH;
-            graphics.fill(x, y, x + SWATCH, y + SWATCH,
-                    inside(mouseX, mouseY, x, y, SWATCH, SWATCH) ? TEXT : 0xFF101014);
-            graphics.fill(x + 1, y + 1, x + SWATCH - 1, y + SWATCH - 1, 0xFF000000 | PALETTE[i]);
+        if (data == null) {
+            return;
         }
+        int current = data.color(Math.max(piece, 0), zone);
+        if (current != seen && dragging == 0) {
+            seen = current;
+            float[] hsv = java.awt.Color.RGBtoHSB(current >> 16 & 0xFF, current >> 8 & 0xFF, current & 0xFF, null);
+            hue = hsv[0];
+            saturation = hsv[1];
+            value = hsv[2];
+        }
+
+        panel(graphics, leftPos + 82, topPos + 152, 160, 84);
+        int x = leftPos + WHEEL_X;
+        int y = topPos + WHEEL_Y;
+        ResourceLocation texture = wheelTexture();
+        RenderSystem.enableBlend();
+        graphics.setColor(value, value, value, 1);
+        graphics.blit(texture, x, y, WHEEL_SIZE, WHEEL_SIZE, 0, 0,
+                WHEEL_SIZE * 2, WHEEL_SIZE * 2, WHEEL_SIZE * 2, WHEEL_SIZE * 2);
+        graphics.setColor(1, 1, 1, 1);
+        double angle = hue * Math.PI * 2;
+        int markX = x + WHEEL_SIZE / 2 + (int) Math.round(Math.cos(angle) * saturation * (WHEEL_SIZE / 2 - 1));
+        int markY = y + WHEEL_SIZE / 2 + (int) Math.round(Math.sin(angle) * saturation * (WHEEL_SIZE / 2 - 1));
+        graphics.fill(markX - 3, markY - 3, markX + 4, markY + 4, OUTLINE);
+        graphics.fill(markX - 2, markY - 2, markX + 3, markY + 3, 0xFFFFFFFF);
+        graphics.fill(markX - 1, markY - 1, markX + 2, markY + 2, 0xFF000000 | picked());
+
+        int barX = leftPos + VALUE_X;
+        graphics.fill(barX - 1, y - 1, barX + 11, y + WHEEL_SIZE + 1, OUTLINE);
+        graphics.fillGradient(barX, y, barX + 10, y + WHEEL_SIZE,
+                0xFF000000 | java.awt.Color.HSBtoRGB(hue, saturation, 1), 0xFF000000);
+        int knob = y + Math.round((1 - value) * (WHEEL_SIZE - 1));
+        graphics.fill(barX - 3, knob - 2, barX + 13, knob + 3, OUTLINE);
+        graphics.fill(barX - 2, knob - 1, barX + 12, knob + 2, 0xFFFFFFFF);
+
+        int sampleX = leftPos + RESET_X;
+        graphics.fill(sampleX, y, sampleX + 52, y + 28, OUTLINE);
+        graphics.fill(sampleX + 1, y + 1, sampleX + 51, y + 27, BRASS);
+        graphics.fill(sampleX + 3, y + 3, sampleX + 49, y + 25, 0xFF000000 | picked());
+        String code = String.format(Locale.ROOT, "#%06X", picked());
+        graphics.drawString(font, code, sampleX + 26 - font.width(code) / 2, y + 33, MUTED, false);
+        option(graphics, Component.translatable("gui.ironmod.reset"), sampleX, topPos + RESET_Y, 52, 18,
+                false, mouseX, mouseY);
     }
 
     private void renderBars(GuiGraphics graphics) {

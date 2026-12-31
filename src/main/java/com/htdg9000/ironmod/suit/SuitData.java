@@ -65,6 +65,10 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
     }
 
     /** @param piece indice de pieza, o -1 para pintar todas */
+    public static int defaultColor(int zone) {
+        return DEFAULT_ZONE_COLORS[zone];
+    }
+
     public SuitData withColor(int piece, int zone, int rgb) {
         if (zone < 0 || zone >= ZONES || piece < -1 || piece >= PIECES) {
             return this;

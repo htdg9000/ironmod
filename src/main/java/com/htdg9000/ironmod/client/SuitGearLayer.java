@@ -1,5 +1,15 @@
 package com.htdg9000.ironmod.client;
 
+import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.util.RandomSource;
+import net.minecraft.core.Direction;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.htdg9000.ironmod.suit.SuitSequence;
+import com.htdg9000.ironmod.registry.ModBlocks;
 import com.htdg9000.ironmod.item.SuitCaseItem;
 import com.htdg9000.ironmod.item.SuitPieceItem;
 import com.htdg9000.ironmod.network.ClientGearState;
@@ -40,6 +50,7 @@ public class SuitGearLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
             return;
         }
         renderGlow(pose, buffers, player);
+        renderOpenCase(pose, buffers, light, player);
         GearSyncPayload state = ClientGearState.get(player.getId());
         if (state == null) {
             return;
@@ -64,6 +75,35 @@ public class SuitGearLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
             GearModels.drawGauntlet(pose, buffers, light, state);
             pose.popPose();
         }
+    }
+
+    /** El maletin abierto a los pies, que se va recogiendo mientras el traje sube. */
+    private void renderOpenCase(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player) {
+        float age = SuitUpAnimation.age(player);
+        ItemStack chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        float size = Math.min(1, (SuitSequence.MASK_START - age) / 12F);
+        if (size <= 0 || !(chest.getItem() instanceof SuitPieceItem)) {
+            return;
+        }
+        SuitData data = SuitCaseItem.data(chest);
+        BlockState state = ModBlocks.SUIT_CASE.get().defaultBlockState();
+        BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(state);
+        VertexConsumer consumer = buffers.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
+        pose.pushPose();
+        // Del espacio del modelo (boca abajo, origen en el cuello) al suelo
+        pose.translate(0, 1.5F, 0);
+        pose.scale(-size, -size, size);
+        pose.translate(-0.5F, 0, -0.5F);
+        RandomSource random = RandomSource.create(42);
+        for (int side = -1; side < Direction.values().length; side++) {
+            Direction face = side < 0 ? null : Direction.values()[side];
+            for (BakedQuad quad : model.getQuads(state, face, random, ModelData.EMPTY, null)) {
+                int color = quad.isTinted() ? data.color(1, quad.getTintIndex()) : 0xFFFFFF;
+                consumer.putBulkData(pose.last(), quad, (color >> 16 & 0xFF) / 255F, (color >> 8 & 0xFF) / 255F,
+                        (color & 0xFF) / 255F, 1F, light, OverlayTexture.NO_OVERLAY);
+            }
+        }
+        pose.popPose();
     }
 
     /** Repasa las luces del traje a pleno brillo, para que se vean en la oscuridad. */

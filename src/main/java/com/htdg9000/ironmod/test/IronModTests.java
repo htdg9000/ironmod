@@ -1,5 +1,6 @@
 package com.htdg9000.ironmod.test;
 
+import com.htdg9000.ironmod.block.SuitCaseBlockEntity;
 import com.simibubi.create.AllBlocks;
 import com.htdg9000.ironmod.block.SuitGantryBlockEntity;
 import com.htdg9000.ironmod.IronMod;
@@ -106,6 +107,22 @@ public class IronModTests {
         helper.assertTrue(helper.getLevel().getBlockState(placed).isAir(), "el bloque sigue ahi");
         helper.assertTrue(player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.SUIT_CHESTPLATE.get()), "sin traje");
         helper.assertTrue(SuitManager.gear(player).suit().has(SuitModule.VISOR), "perdio el modulo");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void steppingOnOpenCaseSuitsUp(GameTestHelper helper) {
+        FakePlayer player = player(helper);
+        BlockPos pos = helper.absolutePos(new BlockPos(3, 2, 3));
+        helper.getLevel().setBlockAndUpdate(pos, ModBlocks.SUIT_CASE.get().defaultBlockState());
+        ((SuitCaseBlockEntity) helper.getLevel().getBlockEntity(pos)).setStored(caseWith(SuitModule.VISOR));
+        player.setPos(Vec3.atBottomCenterOf(pos));
+        helper.getLevel().getBlockState(pos).entityInside(helper.getLevel(), pos, player);
+        helper.assertTrue(helper.getLevel().getBlockState(pos).isAir(), "el maletin sigue en el suelo");
+        helper.assertTrue(player.getItemBySlot(EquipmentSlot.FEET).is(ModItems.SUIT_BOOTS.get()), "sin botas");
+        helper.assertTrue(SuitManager.gear(player).suitUp() == 0, "no empezo la secuencia");
+        SuitManager.retract(player);
+        helper.assertTrue(SuitManager.gear(player).suitUp() < 0, "la secuencia no se cancelo");
         helper.succeed();
     }
 

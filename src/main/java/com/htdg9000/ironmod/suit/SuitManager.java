@@ -1,5 +1,7 @@
 package com.htdg9000.ironmod.suit;
 
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import com.htdg9000.ironmod.network.SuitUpPayload;
 import com.htdg9000.ironmod.IronMod;
 import com.htdg9000.ironmod.item.ArcBraceletItem;
 import com.htdg9000.ironmod.item.SuitCaseItem;
@@ -194,8 +196,10 @@ public final class SuitManager {
             player.setItemSlot(slot, makePiece(slot, data));
         }
         gear.setSuit(data);
-        sound(player, SoundEvents.PISTON_EXTEND, 1.0F, 0.8F);
-        particles(player, ParticleTypes.CLOUD, 20);
+        gear.setSuitUp(0);
+        hold(player, true);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new SuitUpPayload(player.getId()));
+        sound(player, SoundEvents.IRON_TRAPDOOR_OPEN, 1.0F, 0.8F);
         return true;
     }
 
@@ -221,6 +225,8 @@ public final class SuitManager {
             player.closeContainer();
         }
         gear.setSuit(null);
+        gear.setSuitUp(-1);
+        hold(player, false);
         for (EquipmentSlot slot : ARMOR) {
             if (isPiece(player.getItemBySlot(slot))) {
                 player.setItemSlot(slot, ItemStack.EMPTY);
@@ -266,6 +272,7 @@ public final class SuitManager {
     public static void tick(ServerPlayer player) {
         PlayerGear gear = gear(player);
         SuitData data = gear.suit();
+        tickSequence(player, gear);
 
         if (data != null && !player.isSpectator() && player.isAlive()) {
             enforceSet(player, data);
@@ -285,6 +292,44 @@ public final class SuitManager {
         }
         if (player.tickCount % 4 == 0 && gear.consumeDirty()) {
             sync(player);
+        }
+    }
+
+    /** Sonidos y chispas de cada paso mientras el traje sube. */
+    private static void tickSequence(ServerPlayer player, PlayerGear gear) {
+        int time = gear.suitUp();
+        if (time < 0) {
+            return;
+        }
+        time++;
+        if (time == SuitSequence.BOOTS || time == SuitSequence.LEGS || time == SuitSequence.CHEST
+                || time == SuitSequence.HELMET) {
+            float height = (time - SuitSequence.BOOTS) / (float) (SuitSequence.HELMET - SuitSequence.BOOTS);
+            sound(player, SoundEvents.PISTON_EXTEND, 0.6F, 1.0F + height * 0.6F);
+            ((ServerLevel) player.level()).sendParticles(ParticleTypes.CRIT,
+                    player.getX(), player.getY() + 0.2 + height * 1.5, player.getZ(), 10, 0.35, 0.1, 0.35, 0.02);
+        } else if (time == SuitSequence.MASK_END) {
+            sound(player, SoundEvents.IRON_DOOR_CLOSE, 0.9F, 1.6F);
+            sound(player, SoundEvents.BEACON_ACTIVATE, 0.6F, 1.8F);
+        }
+        if (time >= SuitSequence.END) {
+            gear.setSuitUp(-1);
+            hold(player, false);
+        } else {
+            gear.setSuitUp(time);
+        }
+    }
+
+    /** El jugador se queda quieto sobre el maletin mientras se viste. */
+    private static void hold(ServerPlayer player, boolean held) {
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        if (speed == null) {
+            return;
+        }
+        speed.removeModifier(IronMod.id("suiting_up"));
+        if (held) {
+            speed.addTransientModifier(new AttributeModifier(
+                    IronMod.id("suiting_up"), -1.0, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         }
     }
 

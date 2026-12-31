@@ -76,6 +76,8 @@ public class SuitGantryBlockEntity extends BlockEntity {
         return turning >= 2;
     }
 
+    private boolean served;
+
     public void tick() {
         List<Player> players = level.getEntitiesOfClass(Player.class, new AABB(worldPosition), this::isStandingOn);
         if (level.isClientSide) {
@@ -86,16 +88,20 @@ public class SuitGantryBlockEntity extends BlockEntity {
         if (players.isEmpty()) {
             occupant = null;
             time = 0;
+            served = false;
             return;
         }
         Player player = players.get(0);
         if (!player.getUUID().equals(occupant)) {
             occupant = player.getUUID();
             time = 0;
+            served = false;
             level.playSound(null, worldPosition, SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.7F, 1.2F);
         }
         // Solo una vez por visita; para repetir, clic derecho o bajar y subir
-        if (++time == DELAY && player instanceof ServerPlayer serverPlayer) {
+        if (++time >= DELAY && !served && player instanceof ServerPlayer serverPlayer
+                && SuitManager.gear(serverPlayer).suitUp() < 0) {
+            served = true;
             serve(serverPlayer);
         }
     }
@@ -108,6 +114,10 @@ public class SuitGantryBlockEntity extends BlockEntity {
         }
         if (!suitUp(player)) {
             player.displayClientMessage(Component.translatable("message.ironmod.gantry_no_suit"), true);
+            return;
+        }
+        if (SuitManager.gear(player).suitUp() >= 0) {
+            served = false; // el editor se abre cuando termine de vestirse
             return;
         }
         SuitStationContainer container = GantrySession.container(player,

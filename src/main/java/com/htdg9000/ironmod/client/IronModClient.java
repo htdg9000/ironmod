@@ -72,6 +72,7 @@ public class IronModClient {
                         ? 0xFF000000 | SuitCaseItem.data(entity.stored()).color(1, tint) : -1,
                 ModBlocks.SUIT_CASE.get()));
         modBus.addListener(RegisterClientExtensionsEvent.class, IronModClient::armorColors);
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> SuitUpAnimation.tick());
         // Con el editor abierto, ni el HUD ni la mano deben asomar detrás de la interfaz.
         NeoForge.EVENT_BUS.addListener(RenderGuiEvent.Pre.class, event -> {
             if (Minecraft.getInstance().screen instanceof SuitStationScreen) {

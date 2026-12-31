@@ -1,5 +1,6 @@
 package com.htdg9000.ironmod.client;
 
+import com.htdg9000.ironmod.suit.SuitSequence;
 import com.htdg9000.ironmod.IronMod;
 import com.htdg9000.ironmod.item.SuitCaseItem;
 import com.htdg9000.ironmod.item.SuitPieceItem;
@@ -31,7 +32,7 @@ public final class SuitModels {
             EquipmentSlot.CHEST, layer("chest"),
             EquipmentSlot.LEGS, layer("legs"),
             EquipmentSlot.FEET, layer("boots")));
-    private static final Map<EquipmentSlot, HumanoidModel<LivingEntity>> MODELS = new EnumMap<>(EquipmentSlot.class);
+    private static final Map<EquipmentSlot, SuitModel> MODELS = new EnumMap<>(EquipmentSlot.class);
 
     private static ModelLayerLocation layer(String name) {
         return new ModelLayerLocation(IronMod.id("suit_" + name), "main");
@@ -49,8 +50,14 @@ public final class SuitModels {
     }
 
     static HumanoidModel<LivingEntity> get(LivingEntity entity, ItemStack stack, EquipmentSlot slot) {
-        HumanoidModel<LivingEntity> model = MODELS.computeIfAbsent(slot, key ->
-                new HumanoidModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(LAYERS.get(key))));
+        SuitModel model = MODELS.computeIfAbsent(slot, key -> new SuitModel(
+                Minecraft.getInstance().getEntityModels().bakeLayer(LAYERS.get(key)), switch (key) {
+                    case HEAD -> SuitSequence.HELMET;
+                    case CHEST -> SuitSequence.CHEST;
+                    case LEGS -> SuitSequence.LEGS;
+                    default -> SuitSequence.BOOTS;
+                }));
+        model.animate(SuitUpAnimation.age(entity));
         if (slot == EquipmentSlot.CHEST) {
             // El emisor del antebrazo solo se ve con un blaster instalado o el guantelete sacado
             GearSyncPayload state = ClientGearState.get(entity.getId());

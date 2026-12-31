@@ -21,6 +21,8 @@ public class PlayerGear implements INBTSerializable<CompoundTag> {
     // No se guardan
     private boolean dirty = true;
     private long nextShot;
+    /** Ticks de la secuencia de puesta del traje; -1 si no esta en marcha. No se guarda. */
+    private int suitUp = -1;
 
     public ItemStack artifact() {
         return artifact;
@@ -82,6 +84,14 @@ public class PlayerGear implements INBTSerializable<CompoundTag> {
         boolean was = dirty;
         dirty = false;
         return was;
+    }
+
+    public int suitUp() {
+        return suitUp;
+    }
+
+    public void setSuitUp(int ticks) {
+        suitUp = ticks;
     }
 
     public long nextShot() {

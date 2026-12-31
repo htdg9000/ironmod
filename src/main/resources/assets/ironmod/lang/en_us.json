@@ -58,7 +58,7 @@
   "gui.ironmod.short.feet": "F",
   "tooltip.ironmod.integrity": "Integrity: %s/%s",
   "tooltip.ironmod.energy": "Energy: %s/%s",
-  "tooltip.ironmod.suit_case": "Right-click: wear. Sneak + click a block: place. Sneak + click air: artifact slot",
+  "tooltip.ironmod.suit_case": "Right-click: wear. Sneak + click a block: open it on the floor and step on it. Sneak + click air: artifact slot",
   "block.ironmod.suit_case": "Suit Case",
   "tooltip.ironmod.arc_bracelet": "Right-click: fire. Sneak + right-click: artifact slot",
   "tooltip.ironmod.module.visor": "Night vision, altitude and speed",

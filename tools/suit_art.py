@@ -73,7 +73,8 @@ class Box:
 
 
 # ---------------------------------------------------------------- dibujo
-HEAD_FRONT = g("dbbbbbbd bBBBBBBb bBGGGGBb bGGGGGGb bkkkkkkb bgGGGGgb bbghhgbb dbbggbbd")
+# El hueco de la cara lo tapa la visera, que se levanta al ponerse el casco
+HEAD_FRONT = g("dbbbbbbd bBBBBBBb bBGGGGBb b......b b......b b......b b......b d......d")
 HEAD_SIDE = rows(8, "bBBbbbbd")
 TORSO_FRONT = g("hgBBBBgh BBbBBbBB bBbbbbBb bbbBBbbb gGbbbbGg gGbBBbGg hgbbbbgh gGbBBbGg "
                 "ggbbbbgg bBbddbBb bbGddGbb dhhbbhhd")
@@ -104,10 +105,10 @@ def pieces():
         Box("head", (-4, -8, -4), (8, 8, 8), HEAD_FRONT, HEAD_SIDE, top=rows(8, "BBBBbbbb"),
             back=HEAD_SIDE, inflate=(0.5, 0.5, 0.5)),
         # mascara con visor en T
-        Box("head", (-3, -5, -4.95), (6, 5, 1), g("GGGGGG kkkkkk GGkkGG gGhhGg .gggg."),
-            rows(1, "GGGgg"), top=["GGGGGG"]),
+        Box("head", (-3, -5, -4.95), (6, 5, 1), g("GGGGGG kkkkkk GGkkGG gGhhGg gggggg"),
+            rows(1, "GGGgg"), top=["GGGGGG"], child="faceplate"),
         # refuerzo sobre la frente
-        Box("head", (-3, -7.5, -4.85), (6, 2, 1), g("GGGGGG .gggg."), rows(1, "Gg"), top=["GGGGGG"]),
+        Box("head", (-3, -7.5, -4.85), (6, 2, 1), g("GGGGGG .gggg."), rows(1, "Gg"), top=["GGGGGG"], child="faceplate"),
         ears,
         Box("head", (-5.2, -6.5, -2), (1, 4, 4), ears.front, ears.side, top=ears.top, mirror_of=ears),
     ]
@@ -258,8 +259,9 @@ def java(model, heights):
             prefix = f"PartDefinition {variable} = " if children else ""
             lines.append(f'        {prefix}root.addOrReplaceChild("{part}", {cubes(own)},\n'
                          f"                PartPose.offset({offset}));")
-            for box in children:
-                lines.append(f'        {variable}.addOrReplaceChild("{box.child}", {cubes([box])}, PartPose.ZERO);')
+            for child in dict.fromkeys(b.child for b in children):
+                shapes = cubes([b for b in children if b.child == child])
+                lines.append(f'        {variable}.addOrReplaceChild("{child}", {shapes}, PartPose.ZERO);')
         lines.append(f"        return LayerDefinition.create(mesh, {ATLAS_W}, {heights[layer]});")
         lines.append("    }")
         methods.append("\n".join(lines))
@@ -357,7 +359,30 @@ def case_boxes():
     return boxes
 
 
-def write_case(assets):
+def open_boxes():
+    """El maletin abierto en el suelo: bandeja con el hueco de las botas y las placas a los lados."""
+    def tray():
+        grid = [["G"] * 16 for _ in range(16)]
+        for y in range(1, 15):
+            for x in range(1, 15):
+                grid[y][x] = "h"
+        for x0 in (4, 9):  # donde se pisan las botas
+            for y in range(5, 12):
+                for x in range(x0, x0 + 3):
+                    grid[y][x] = "g" if x in (x0, x0 + 2) or y in (5, 11) else "k"
+        return ["".join(row) for row in grid]
+
+    def plates(width, depth):
+        return ["B" * width] + [("b" * width, "d" * width)[i % 4 == 3] for i in range(depth - 2)] + ["B" * width]
+
+    boxes = [((-8, 9.2, -8), (16, 1, 16), rows(16, "b"), rows(16, "b"), tray(), 0.0)]
+    for x in (-8, 5):
+        boxes.append(((x, 7.2, -7), (3, 2, 14), rows(3, "Bd"), rows(14, "Bd"), plates(3, 14), 0.0))
+    boxes.append(((-2, 8.2, 5), (4, 1, 3), ["hhhh"], ["hhh"], g("hWWh hWWh hhhh"), 0.0))
+    return boxes
+
+
+def write_case(assets, boxes=None, name="suit_case"):
     """Modelo de bloque e item del maletin, con una textura por zona de color."""
     size = 64
     images = {zone: Image.new("RGBA", (size, size), (0, 0, 0, 0)) for zone in "PSLB"}
@@ -384,7 +409,7 @@ def write_case(assets):
 
     tints = {"P": 0, "S": 1, "L": 2}
     elements = []
-    for (x, y, z), (w, h, d), front, side, top, inflate in case_boxes():
+    for (x, y, z), (w, h, d), front, side, top, inflate in boxes or case_boxes():
         start = [8 - x - w - inflate, 10.2 - y - h - inflate, z + 8 - inflate]
         end = [8 - x + inflate, 10.2 - y + inflate, z + d + 8 + inflate]
         start, end = ([round(v, 3) for v in point] for point in (start, end))
@@ -405,10 +430,10 @@ def write_case(assets):
 
     names = {"P": "primary", "S": "secondary", "L": "lights", "B": "base"}
     for zone, image in images.items():
-        path = assets / f"textures/block/suit_case_{names[zone]}.png"
+        path = assets / f"textures/block/{name}_{names[zone]}.png"
         path.parent.mkdir(parents=True, exist_ok=True)
         image.save(path)
-    textures = {zone: f"ironmod:block/suit_case_{name}" for zone, name in names.items()}
+    textures = {zone: f"ironmod:block/{name}_{suffix}" for zone, suffix in names.items()}
     textures["particle"] = textures["P"]
 
     def view(rotation, translation, scale):
@@ -429,13 +454,17 @@ def write_case(assets):
     }
     variants = {}
     for facing, angle in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
-        variant = {"model": "ironmod:block/suit_case"}
+        variant = {"model": "ironmod:block/suit_case_open"}  # en el suelo, abierto
         if angle:
             variant["y"] = angle
         variants[f"facing={facing}"] = variant
-    for relative, value in (("models/block/suit_case.json", model),
-                            ("models/item/suit_case.json", {"parent": "ironmod:block/suit_case"}),
-                            ("blockstates/suit_case.json", {"variants": variants})):
+    if name == "suit_case":
+        files = (("models/block/suit_case.json", model),
+                 ("models/item/suit_case.json", {"parent": "ironmod:block/suit_case"}),
+                 ("blockstates/suit_case.json", {"variants": variants}))
+    else:
+        files = ((f"models/block/{name}.json", model),)
+    for relative, value in files:
         path = assets / relative
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")

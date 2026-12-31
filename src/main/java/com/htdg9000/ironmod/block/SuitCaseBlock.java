@@ -1,5 +1,7 @@
 package com.htdg9000.ironmod.block;
 
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.entity.Entity;
 import com.htdg9000.ironmod.suit.SuitManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -27,8 +29,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** El maletin dejado en el suelo. Al tocarlo se abre y el traje se pone. */
 public class SuitCaseBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
-    private static final VoxelShape WIDE = Block.box(0, 0, 5, 16, 13, 11);
-    private static final VoxelShape DEEP = Block.box(5, 0, 0, 11, 13, 16);
+    private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 2, 16);
 
     public SuitCaseBlock(Properties properties) {
         super(properties);
@@ -57,7 +58,26 @@ public class SuitCaseBlock extends Block implements EntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return state.getValue(FACING).getAxis() == Direction.Axis.Z ? WIDE : DEEP;
+        return SHAPE;
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos,
+                                           CollisionContext context) {
+        return Shapes.empty();
+    }
+
+    /** Al ponerse encima, el traje sube. Solo se intenta al entrar, no mientras se sigue dentro. */
+    @Override
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
+        if (!(entity instanceof ServerPlayer player) || player.isShiftKeyDown() || !player.blockPosition().equals(pos)
+                || !(level.getBlockEntity(pos) instanceof SuitCaseBlockEntity suitCase)) {
+            return;
+        }
+        if (suitCase.enter(level.getGameTime()) && SuitManager.deployPlaced(player, suitCase.stored())) {
+            suitCase.setStored(ItemStack.EMPTY);
+            level.removeBlock(pos, false);
+        }
     }
 
     @Override

@@ -60,6 +60,7 @@ def case_textures():
         layers.append(f"suit_case_{suffix}")
         save(images[zone], ASSETS / f"textures/item/suit_case_{suffix}.png")
     suit_art.write_case(ASSETS)  # el maletin es un modelo 3D
+    suit_art.write_case(ASSETS, suit_art.open_boxes(), "suit_case_open")
     for piece in ("helmet", "chestplate", "leggings", "boots"):
         item_model(f"suit_{piece}", *layers)
 
@@ -395,8 +396,8 @@ LANG = {
     "gui.ironmod.short.feet": ("F", "Pi"),
     "tooltip.ironmod.integrity": ("Integrity: %s/%s", "Resistencia: %s/%s"),
     "tooltip.ironmod.energy": ("Energy: %s/%s", "Energía: %s/%s"),
-    "tooltip.ironmod.suit_case": ("Right-click: wear. Sneak + click a block: place. Sneak + click air: artifact slot",
-                                  "Clic derecho: ponértelo. Agachado sobre un bloque: dejarlo. Agachado al aire: ranura"),
+    "tooltip.ironmod.suit_case": ("Right-click: wear. Sneak + click a block: open it on the floor and step on it. Sneak + click air: artifact slot",
+                                  "Clic derecho: ponértelo. Agachado + clic en un bloque: abrirlo en el suelo y pisarlo. Agachado + clic al aire: ranura de artefacto"),
     "block.ironmod.suit_case": ("Suit Case", "Maletín del traje"),
     "tooltip.ironmod.arc_bracelet": ("Right-click: fire. Sneak + right-click: artifact slot",
                                      "Clic derecho: disparar. Agachado: ranura de artefacto"),

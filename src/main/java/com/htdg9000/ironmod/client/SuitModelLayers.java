@@ -14,18 +14,19 @@ final class SuitModelLayers {
         MeshDefinition mesh = HumanoidModel.createMesh(CubeDeformation.NONE, 0.0F);
         PartDefinition root = mesh.getRoot();
         root.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
-        root.addOrReplaceChild("head", CubeListBuilder.create()
+        PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create()
                 .texOffs(0, 0).mirror(false)
                 .addBox(-4F, -8F, -4F, 8F, 8F, 8F, new CubeDeformation(0.5F, 0.5F, 0.5F))
-                .texOffs(20, 16).mirror(false)
-                .addBox(-3F, -5F, -4.95F, 6F, 5F, 1F, new CubeDeformation(0F, 0F, 0F))
-                .texOffs(52, 16).mirror(false)
-                .addBox(-3F, -7.5F, -4.85F, 6F, 2F, 1F, new CubeDeformation(0F, 0F, 0F))
                 .texOffs(108, 0).mirror(false)
                 .addBox(4.2F, -6.5F, -2F, 1F, 4F, 4F, new CubeDeformation(0F, 0F, 0F))
                 .texOffs(108, 0).mirror()
                 .addBox(-5.2F, -6.5F, -2F, 1F, 4F, 4F, new CubeDeformation(0F, 0F, 0F)),
                 PartPose.offset(0F, 0F, 0F));
+        head.addOrReplaceChild("faceplate", CubeListBuilder.create()
+                .texOffs(20, 16).mirror(false)
+                .addBox(-3F, -5F, -4.95F, 6F, 5F, 1F, new CubeDeformation(0F, 0F, 0F))
+                .texOffs(52, 16).mirror(false)
+                .addBox(-3F, -7.5F, -4.85F, 6F, 2F, 1F, new CubeDeformation(0F, 0F, 0F)), PartPose.ZERO);
         root.addOrReplaceChild("body", CubeListBuilder.create(),
                 PartPose.offset(0F, 0F, 0F));
         root.addOrReplaceChild("right_arm", CubeListBuilder.create(),

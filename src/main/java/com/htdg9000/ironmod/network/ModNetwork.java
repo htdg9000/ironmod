@@ -18,6 +18,8 @@ public final class ModNetwork {
         registrar.playToServer(ColorPayload.TYPE, ColorPayload.STREAM_CODEC, ModNetwork::onColor);
         registrar.playToClient(GearSyncPayload.TYPE, GearSyncPayload.STREAM_CODEC,
                 (payload, context) -> ClientGearState.update(payload));
+        registrar.playToClient(SuitUpPayload.TYPE, SuitUpPayload.STREAM_CODEC,
+                (payload, context) -> com.htdg9000.ironmod.client.SuitUpAnimation.start(payload.entityId()));
     }
 
     private static void onAction(ActionPayload payload, IPayloadContext context) {

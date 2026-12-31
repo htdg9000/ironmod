@@ -20,6 +20,15 @@ public class SuitCaseBlockEntity extends BlockEntity {
         super(ModBlockEntities.SUIT_CASE.get(), pos, state);
     }
 
+    private long lastInside = -10;
+
+    /** Devuelve true si alguien acaba de entrar en el bloque. */
+    boolean enter(long time) {
+        boolean entering = time - lastInside > 2;
+        lastInside = time;
+        return entering;
+    }
+
     public ItemStack stored() {
         return stored;
     }

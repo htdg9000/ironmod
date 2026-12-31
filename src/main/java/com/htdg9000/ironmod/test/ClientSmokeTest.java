@@ -252,6 +252,30 @@ public final class ClientSmokeTest {
                     30F, 42F);
         }));
 
+        // La secuencia de puesta: pisar el maletin abierto y fotografiar cada fase
+        pause("pisar el maletin", 2, () -> {
+            look(mc, CameraType.THIRD_PERSON_FRONT, 0, 12);
+            mc.options.hideGui = true;
+            onServer(player -> {
+                player.getInventory().clearContent();
+                BlockPos placed = station.west(2);
+                player.teleportTo(player.serverLevel(), placed.getX() + 0.5, placed.getY(), placed.getZ() + 0.5,
+                        0F, 12F);
+            });
+        });
+        int[] waits = {4, 13, 10, 12, 30};
+        for (int i = 0; i < waits.length; i++) {
+            String name = "puesta_" + (i + 1);
+            pause(name, waits[i], () -> { });
+            pause("captura " + name, 1, () -> Screenshot.grab(mc.gameDirectory, name + ".png",
+                    mc.getMainRenderTarget(), message -> { }));
+        }
+        pause("comprobar puesta", 20, () -> {
+            check(mc.player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.SUIT_CHESTPLATE.get()),
+                    "no se puso al pisar el maletin");
+            onServer(SuitManager::retract);
+        });
+
         step("abrir ranura de artefacto",
                 () -> PacketDistributor.sendToServer(new ActionPayload(ActionPayload.Action.OPEN_GEAR)),
                 () -> mc.screen instanceof GearScreen, 20, 400);

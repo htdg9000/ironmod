@@ -45,6 +45,10 @@ jobs:
           chmod +x gradlew
           timeout 900 xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientSmoke --stacktrace
           grep "SMOKE OK" run/smoke/logs/latest.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: run/smoke/screenshots/*.png
 
   publicar:
     name: Publicar el .jar
@@ -59,6 +63,10 @@ jobs:
         with:
           name: ironmod-jar
           path: jar
+      - uses: actions/download-artifact@v4
+        with:
+          name: capturas
+          path: capturas
       - name: Crear la version de prueba
         env:
           GH_TOKEN: ${{ github.token }}
@@ -71,3 +79,4 @@ jobs:
               --title "Iron Mod $VERSION (prueba)" \
               --notes "Para Minecraft 1.21.1, NeoForge 21.1.219 o posterior y Create 6.0.10."
           fi
+          gh release upload "v$VERSION" capturas/*.png --clobber

@@ -19,6 +19,7 @@ import net.createmod.ponder.foundation.PonderScene;
 import net.createmod.ponder.foundation.ui.PonderUI;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -109,6 +110,25 @@ public final class ClientSmokeTest {
         step(name, action, () -> true, time, time + 1);
     }
 
+    private static void look(Minecraft mc, CameraType camera, float yaw, float pitch) {
+        mc.options.setCameraType(camera);
+        mc.player.setYRot(yaw);
+        mc.player.setXRot(pitch);
+        mc.player.setYHeadRot(yaw);
+        mc.player.setYBodyRot(yaw);
+    }
+
+    /** Prepara la vista, espera y guarda una captura en run/smoke/screenshots. */
+    private static void photo(Minecraft mc, String name, int wait, Runnable setup) {
+        pause("preparar " + name, wait, () -> {
+            // El editor necesita la interfaz; las fotos del mundo se hacen sin ella
+            mc.options.hideGui = !name.equals("editor") && !name.equals("maletin_suelo");
+            setup.run();
+        });
+        pause("captura " + name, 10, () -> Screenshot.grab(mc.gameDirectory, name + ".png",
+                mc.getMainRenderTarget(), message -> { }));
+    }
+
     private static void check(boolean condition, String message) {
         if (!condition) {
             throw new IllegalStateException(message);
@@ -195,12 +215,28 @@ public final class ClientSmokeTest {
                     player.teleportTo(gantry.getX() + 0.5, gantry.getY() + 0.3, gantry.getZ() + 0.5);
                 }),
                 () -> mc.screen instanceof SuitStationScreen, 30, 400);
+        photo(mc, "editor", 30, () -> { });
         pause("cerrar portico", 10, () -> mc.player.closeContainer());
-        pause("ver los brazos", 80, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-        pause("bajar del portico", 20, () -> {
-            mc.options.setCameraType(CameraType.FIRST_PERSON);
+        photo(mc, "portico_frente", 60, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 0, 10));
+        photo(mc, "portico_lado", 40, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 40, 20));
+        photo(mc, "portico_espalda", 40, () -> look(mc, CameraType.THIRD_PERSON_BACK, -30, 20));
+        pause("bajar del portico", 20, () -> onServer(player -> {
+            BlockPos away = station.south(12);
+            player.teleportTo(away.getX() + 0.5, away.getY(), away.getZ() + 0.5);
+        }));
+        photo(mc, "traje_frente", 50, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 0, 5));
+        photo(mc, "traje_perfil", 30, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 55, 10));
+        photo(mc, "traje_espalda", 30, () -> look(mc, CameraType.THIRD_PERSON_BACK, 0, 10));
+        pause("guardar el traje", 20, () -> {
+            look(mc, CameraType.FIRST_PERSON, 0, 0);
             onServer(SuitManager::retract);
         });
+        photo(mc, "maletin_suelo", 60, () -> onServer(player -> {
+            BlockPos placed = station.west(2);
+            player.setItemInHand(InteractionHand.MAIN_HAND, SuitCaseItem.create(SuitData.createDefault()));
+            player.teleportTo(player.serverLevel(), placed.getX() + 0.9, placed.getY(), placed.getZ() - 0.9,
+                    30F, 42F);
+        }));
 
         step("abrir ranura de artefacto",
                 () -> PacketDistributor.sendToServer(new ActionPayload(ActionPayload.Action.OPEN_GEAR)),
@@ -219,7 +255,7 @@ public final class ClientSmokeTest {
                     () -> ((PonderUI) mc.screen).getActiveScene().isFinished(), 40, 2400);
             pause("cerrar ponder " + id, 10, () -> mc.setScreen(null));
         }
-        pause("fin", 10, () -> {
+        pause("fin", 40, () -> {
             LOGGER.info("SMOKE OK");
             finished = true;
             mc.stop();

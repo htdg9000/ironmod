@@ -27,7 +27,7 @@ public class GantryArmRenderer extends KineticBlockEntityRenderer<GantryArmBlock
                               MultiBufferSource buffers, int light, int overlay) {
         // Sin super: no hay visual de Flywheel, se dibuja siempre aqui
         VertexConsumer consumer = buffers.getBuffer(RenderType.solid());
-        renderRotatingKineticBlock(arm, CachedBuffers.partial(AllPartialModels.ARM_COG, arm.getBlockState()),
+        renderRotatingBuffer(arm, CachedBuffers.partial(AllPartialModels.ARM_COG, arm.getBlockState()),
                 pose, consumer, light);
 
         SuitGantryBlockEntity gantry = arm.gantry();

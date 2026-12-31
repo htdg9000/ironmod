@@ -122,7 +122,7 @@ public final class ClientSmokeTest {
     private static void photo(Minecraft mc, String name, int wait, Runnable setup) {
         pause("preparar " + name, wait, () -> {
             // El editor necesita la interfaz; las fotos del mundo se hacen sin ella
-            mc.options.hideGui = !name.equals("editor") && !name.equals("maletin_suelo");
+            mc.options.hideGui = !name.startsWith("editor") && !name.equals("maletin_suelo");
             setup.run();
         });
         pause("captura " + name, 10, () -> Screenshot.grab(mc.gameDirectory, name + ".png",
@@ -211,11 +211,13 @@ public final class ClientSmokeTest {
         step("subir al portico", () -> onServer(player -> {
                     BlockPos gantry = station.south(4);
                     player.serverLevel().setBlockAndUpdate(gantry, ModBlocks.SUIT_GANTRY.get().defaultBlockState());
-                    player.setItemInHand(InteractionHand.MAIN_HAND, SuitCaseItem.create(SuitData.createDefault()));
+                    player.setItemInHand(InteractionHand.MAIN_HAND,
+                            SuitCaseItem.create(SuitData.createDefault().withModules(List.of("visor", "", "", "", ""))));
                     player.teleportTo(gantry.getX() + 0.5, gantry.getY() + 0.3, gantry.getZ() + 0.5);
                 }),
                 () -> mc.screen instanceof SuitStationScreen, 30, 400);
-        photo(mc, "editor", 30, () -> { });
+        photo(mc, "editor_modulos", 30, () -> { });
+        photo(mc, "editor_personalizar", 20, () -> ((SuitStationScreen) mc.screen).showTab(1));
         pause("cerrar portico", 10, () -> mc.player.closeContainer());
         photo(mc, "portico_frente", 60, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 0, 10));
         photo(mc, "portico_lado", 40, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 40, 20));

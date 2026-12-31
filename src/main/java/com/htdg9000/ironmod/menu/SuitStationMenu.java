@@ -14,11 +14,15 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 public class SuitStationMenu extends AbstractContainerMenu {
-    public static final int CASE_X = 80;
-    public static final int CASE_Y = 18;
-    public static final int MODULE_Y = 40;
-    public static final int INVENTORY_X = 43;
-    public static final int INVENTORY_Y = 154;
+    public static final int CASE_X = 152;
+    public static final int CASE_Y = 132;
+    public static final int INVENTORY_X = 80;
+    public static final int INVENTORY_Y = 156;
+    /** Posicion de cada hueco de modulo, a los lados de la armadura: cabeza, pecho, espalda, brazos, pies. */
+    public static final int[][] MODULE_POSITIONS = {{92, 36}, {92, 74}, {92, 112}, {212, 52}, {212, 102}};
+
+    /** Solo en el cliente: la pestana de personalizar esconde modulos e inventario. */
+    private boolean slotsShown = true;
 
     private final Container container;
 
@@ -46,7 +50,8 @@ public class SuitStationMenu extends AbstractContainerMenu {
         this.container = container;
         this.locked = locked;
 
-        addSlot(new Slot(container, 0, CASE_X, CASE_Y) {
+        // En el portico el maletin es virtual y no se muestra
+        addSlot(new Slot(container, 0, locked ? -2000 : CASE_X, CASE_Y) {
             @Override
             public boolean mayPlace(ItemStack stack) {
                 return !locked && stack.is(ModItems.SUIT_CASE.get());
@@ -64,7 +69,12 @@ public class SuitStationMenu extends AbstractContainerMenu {
         });
         for (ModuleSlot moduleSlot : ModuleSlot.values()) {
             int i = moduleSlot.ordinal();
-            addSlot(new Slot(container, 1 + i, CASE_X, MODULE_Y + i * 18) {
+            addSlot(new Slot(container, 1 + i, MODULE_POSITIONS[i][0], MODULE_POSITIONS[i][1]) {
+                @Override
+                public boolean isActive() {
+                    return slotsShown;
+                }
+
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return hasCase()
@@ -80,13 +90,26 @@ public class SuitStationMenu extends AbstractContainerMenu {
         }
         for (int row = 0; row < 3; row++) {
             for (int column = 0; column < 9; column++) {
-                addSlot(new Slot(inventory, 9 + row * 9 + column,
+                addSlot(inventorySlot(inventory, 9 + row * 9 + column,
                         INVENTORY_X + column * 18, INVENTORY_Y + row * 18));
             }
         }
         for (int column = 0; column < 9; column++) {
-            addSlot(new Slot(inventory, column, INVENTORY_X + column * 18, INVENTORY_Y + 58));
+            addSlot(inventorySlot(inventory, column, INVENTORY_X + column * 18, INVENTORY_Y + 58));
         }
+    }
+
+    private Slot inventorySlot(Inventory inventory, int index, int x, int y) {
+        return new Slot(inventory, index, x, y) {
+            @Override
+            public boolean isActive() {
+                return slotsShown;
+            }
+        };
+    }
+
+    public void showSlots(boolean shown) {
+        slotsShown = shown;
     }
 
     public boolean isLocked() {

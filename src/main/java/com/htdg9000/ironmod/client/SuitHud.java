@@ -16,7 +16,7 @@ public final class SuitHud {
     public static void render(GuiGraphics graphics, DeltaTracker delta) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;
-        if (player == null || minecraft.options.hideGui) {
+        if (player == null || minecraft.options.hideGui || minecraft.screen instanceof SuitStationScreen) {
             return;
         }
         GearSyncPayload state = ClientGearState.get(player.getId());

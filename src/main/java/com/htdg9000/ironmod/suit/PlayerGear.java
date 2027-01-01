@@ -27,6 +27,7 @@ public class PlayerGear implements INBTSerializable<CompoundTag> {
     private int beam = -1;
     private long nextBeam;
     private boolean leftHand;
+    private boolean flying;
 
     public ItemStack artifact() {
         return artifact;
@@ -76,6 +77,17 @@ public class PlayerGear implements INBTSerializable<CompoundTag> {
     public void setStealth(boolean value) {
         if (stealth != value) {
             stealth = value;
+            dirty = true;
+        }
+    }
+
+    public boolean flying() {
+        return flying;
+    }
+
+    public void setFlying(boolean value) {
+        if (flying != value) {
+            flying = value;
             dirty = true;
         }
     }

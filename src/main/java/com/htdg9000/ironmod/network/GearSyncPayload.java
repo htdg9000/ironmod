@@ -12,7 +12,7 @@ import java.util.Optional;
 
 /** Estado visible del equipo de un jugador, del servidor a los clientes. */
 public record GearSyncPayload(int entityId, ItemStack artifact, boolean gauntlet, boolean stealth,
-                              Optional<SuitData> suit) implements CustomPacketPayload {
+                              Optional<SuitData> suit, boolean flying) implements CustomPacketPayload {
     public static final Type<GearSyncPayload> TYPE = new Type<>(IronMod.id("gear_sync"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, GearSyncPayload> STREAM_CODEC = StreamCodec.composite(
@@ -21,6 +21,7 @@ public record GearSyncPayload(int entityId, ItemStack artifact, boolean gauntlet
             ByteBufCodecs.BOOL, GearSyncPayload::gauntlet,
             ByteBufCodecs.BOOL, GearSyncPayload::stealth,
             ByteBufCodecs.optional(SuitData.STREAM_CODEC), GearSyncPayload::suit,
+            ByteBufCodecs.BOOL, GearSyncPayload::flying,
             GearSyncPayload::new);
 
     @Override

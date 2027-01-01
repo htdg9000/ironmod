@@ -1,10 +1,6 @@
 package com.htdg9000.ironmod.client;
 
 import com.htdg9000.ironmod.network.ActionPayload;
-import com.htdg9000.ironmod.network.ClientGearState;
-import com.htdg9000.ironmod.network.GearSyncPayload;
-import com.htdg9000.ironmod.suit.SuitData;
-import com.htdg9000.ironmod.suit.SuitModule;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -13,7 +9,6 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -63,25 +58,6 @@ public final class ClientInput {
         while (GEAR.consumeClick()) {
             send(ActionPayload.Action.OPEN_GEAR);
         }
-        boost(player);
-    }
-
-    /** El mega propulsor empuja en la direccion de la mirada al correr volando. */
-    private static void boost(LocalPlayer player) {
-        GearSyncPayload state = ClientGearState.get(player.getId());
-        if (state == null || state.suit().isEmpty() || Minecraft.getInstance().isPaused()) {
-            return;
-        }
-        SuitData data = state.suit().get();
-        if (!data.has(SuitModule.MEGA_THRUSTER) || data.energy() <= 0
-                || !player.getAbilities().flying || !player.isSprinting()) {
-            return;
-        }
-        Vec3 motion = player.getDeltaMovement().add(player.getLookAngle().scale(0.12));
-        if (motion.length() > 1.8) {
-            motion = motion.normalize().scale(1.8);
-        }
-        player.setDeltaMovement(motion);
     }
 
     private static void send(ActionPayload.Action action) {

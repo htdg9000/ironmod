@@ -231,7 +231,6 @@ public final class SuitManager {
             }
         }
         setFlight(player, false);
-        setFlyingSpeed(player, FLYING_SPEED);
         gear.setStealth(false);
         removeSuitEffect(player, MobEffects.INVISIBILITY);
         removeSuitEffect(player, MobEffects.NIGHT_VISION);
@@ -272,6 +271,7 @@ public final class SuitManager {
         PlayerGear gear = gear(player);
         tickSequence(player, gear);
         tickBeam(player, gear);
+        gear.setFlying(gear.suit() != null && player.getAbilities().flying);
         // Se lee despues del rayo para no pisar la energia que acaba de gastar
         SuitData data = gear.suit();
 
@@ -376,10 +376,8 @@ public final class SuitManager {
         SuitData next = data;
         boolean creative = player.isCreative();
 
-        // El traje vuela de serie; los propulsores solo lo hacen mas rapido
+        // El traje vuela de serie; la inercia, el turbo y los efectos los pone cada cliente
         setFlight(player, data.energy() > 0);
-        setFlyingSpeed(player, data.has(SuitModule.MEGA_THRUSTER) ? 0.1F
-                : data.has(SuitModule.THRUSTER) ? 0.075F : FLYING_SPEED);
         if (player.getAbilities().flying) {
             if (!creative) {
                 next = next.withEnergy(Math.max(0, next.energy() - (data.hasThruster() ? 2 : 1)));
@@ -388,11 +386,6 @@ public final class SuitManager {
                     player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 120, 0, false, false));
                     message(player, "no_energy");
                 }
-            }
-            if (player.tickCount % 2 == 0) {
-                ((ServerLevel) player.level()).sendParticles(
-                        data.has(SuitModule.MEGA_THRUSTER) ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.FLAME,
-                        player.getX(), player.getY() + 0.1, player.getZ(), 3, 0.12, 0.02, 0.12, 0.01);
             }
         }
 
@@ -414,16 +407,6 @@ public final class SuitManager {
             player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 400, 0, true, false, false));
         }
         gear.setSuit(next);
-    }
-
-    /** Velocidad de vuelo de siempre, la del modo creativo. */
-    private static final float FLYING_SPEED = 0.05F;
-
-    private static void setFlyingSpeed(ServerPlayer player, float speed) {
-        if (player.getAbilities().getFlyingSpeed() != speed) {
-            player.getAbilities().setFlyingSpeed(speed);
-            player.onUpdateAbilities();
-        }
     }
 
     private static void setFlight(ServerPlayer player, boolean enabled) {
@@ -652,7 +635,7 @@ public final class SuitManager {
     public static GearSyncPayload snapshot(ServerPlayer player) {
         PlayerGear gear = gear(player);
         return new GearSyncPayload(player.getId(), gear.artifact().copy(), gear.gauntlet(), gear.stealth(),
-                java.util.Optional.ofNullable(gear.suit()));
+                java.util.Optional.ofNullable(gear.suit()), gear.flying());
     }
 
     public static void sync(ServerPlayer player) {

@@ -27,7 +27,11 @@ import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.RenderNameTagEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -78,9 +82,19 @@ public class IronModClient {
         NeoForge.EVENT_BUS.addListener(ComputeFovModifierEvent.class, event -> {
             if (SuitUpAnimation.age(event.getPlayer()) < SuitSequence.END) {
                 event.setNewFovModifier(1.0F);
+            } else if (event.getPlayer() == Minecraft.getInstance().player) {
+                event.setNewFovModifier(event.getNewFovModifier() * SuitFlight.fov());
             }
         });
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, BeamRenderer::render);
+        NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, SuitFlight::control);
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> SuitFlight.tick());
+        NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, SuitFlight::camera);
+        NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, SuitFlight::render);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, RenderPlayerEvent.Pre.class,
+                SuitFlight::tiltPlayer);
+        NeoForge.EVENT_BUS.addListener(RenderPlayerEvent.Post.class, SuitFlight::untiltPlayer);
+        NeoForge.EVENT_BUS.addListener(RenderNameTagEvent.class, SuitFlight::nameTag);
         // Con el editor abierto, ni el HUD ni la mano deben asomar detrás de la interfaz.
         NeoForge.EVENT_BUS.addListener(RenderGuiEvent.Pre.class, event -> {
             if (Minecraft.getInstance().screen instanceof SuitStationScreen) {
@@ -98,7 +112,10 @@ public class IronModClient {
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, ClientInput::tick);
         NeoForge.EVENT_BUS.addListener(ScreenEvent.Init.Post.class, ClientInput::addInventoryButton);
         NeoForge.EVENT_BUS.addListener(ScreenEvent.Render.Pre.class, ClientInput::moveInventoryButton);
-        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> ClientGearState.clear());
+        NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> {
+            ClientGearState.clear();
+            SuitFlight.clear();
+        });
         NeoForge.EVENT_BUS.addListener(RenderPlayerEvent.Pre.class, GearModels::hideStealthedPlayer);
         NeoForge.EVENT_BUS.addListener(RenderArmEvent.class, GearModels::renderFirstPerson);
     }

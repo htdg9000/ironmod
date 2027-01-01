@@ -84,7 +84,7 @@
   "tooltip.ironmod.module.blaster": "Press R to fire from your palms",
   "tooltip.ironmod.module.heavy_blaster": "Slower, much stronger shot",
   "tooltip.ironmod.module.thruster": "Faster flight",
-  "tooltip.ironmod.module.mega_thruster": "Much faster flight, sprint to boost",
+  "tooltip.ironmod.module.mega_thruster": "Much faster flight",
   "message.ironmod.broke": "Your suit gave out and folded away",
   "message.ironmod.broken": "The suit is too damaged. Repair it",
   "message.ironmod.cursed": "You cannot take off cursed armor",

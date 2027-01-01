@@ -488,7 +488,7 @@ LANG = {
     "tooltip.ironmod.module.blaster": ("Press R to fire from your palms", "Pulsa R para disparar con las manos"),
     "tooltip.ironmod.module.heavy_blaster": ("Slower, much stronger shot", "Disparo más lento y mucho más fuerte"),
     "tooltip.ironmod.module.thruster": ("Faster flight", "Vuelo más rápido"),
-    "tooltip.ironmod.module.mega_thruster": ("Much faster flight, sprint to boost", "Vuelo mucho más rápido, corre para acelerar"),
+    "tooltip.ironmod.module.mega_thruster": ("Much faster flight", "Vuelo mucho más rápido"),
     "message.ironmod.broke": ("Your suit gave out and folded away", "El traje no aguanta más y se repliega"),
     "message.ironmod.broken": ("The suit is too damaged. Repair it", "El traje está muy dañado. Repáralo"),
     "message.ironmod.cursed": ("You cannot take off cursed armor", "No puedes quitarte una armadura maldita"),

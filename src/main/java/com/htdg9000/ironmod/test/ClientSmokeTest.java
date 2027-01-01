@@ -248,6 +248,40 @@ public final class ClientSmokeTest {
         photo(mc, "traje_frente", 50, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 0, 5));
         photo(mc, "traje_perfil", 30, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 55, 10));
         photo(mc, "traje_espalda", 30, () -> look(mc, CameraType.THIRD_PERSON_BACK, 0, 10));
+        // Vuelo: despegue, flotando y con el turbo
+        pause("subir para volar", 10, () -> onServer(player -> {
+            BlockPos high = station.south(12).above(30);
+            player.teleportTo(player.serverLevel(), high.getX() + 0.5, high.getY(), high.getZ() + 0.5, 0F, 0F);
+        }));
+        pause("despegar", 30, () -> {
+            mc.player.getAbilities().flying = true;
+            mc.player.onUpdateAbilities();
+        });
+        photo(mc, "vuelo_quieto", 20, () -> look(mc, CameraType.THIRD_PERSON_BACK, 0, 15));
+        pause("turbo", 40, () -> {
+            look(mc, CameraType.THIRD_PERSON_BACK, 0, 0);
+            mc.options.keyUp.setDown(true);
+            mc.options.keySprint.setDown(true);
+        });
+        pause("comprobar turbo", 1, () -> {
+            double speed = Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo);
+            check(mc.player.getAbilities().flying, "no vuela");
+            check(speed > 0.9, "el turbo no acelera: " + speed);
+        });
+        photo(mc, "vuelo_turbo", 2, () -> look(mc, CameraType.THIRD_PERSON_BACK, 0, 12));
+        photo(mc, "vuelo_frente", 4, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 0, 8));
+        photo(mc, "vuelo_primera", 4, () -> look(mc, CameraType.FIRST_PERSON, 0, 0));
+        pause("aterrizar", 20, () -> {
+            mc.options.keyUp.setDown(false);
+            mc.options.keySprint.setDown(false);
+            mc.player.getAbilities().flying = false;
+            mc.player.onUpdateAbilities();
+            onServer(player -> {
+                BlockPos back = station.south(12);
+                player.teleportTo(player.serverLevel(), back.getX() + 0.5, back.getY(), back.getZ() + 0.5, 0F, 0F);
+            });
+        });
+
         pause("guardar el traje", 20, () -> {
             look(mc, CameraType.FIRST_PERSON, 0, 0);
             onServer(SuitManager::retract);

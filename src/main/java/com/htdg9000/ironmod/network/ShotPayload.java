@@ -12,6 +12,8 @@ public record ShotPayload(int entityId, float side, double x, double y, double z
     public static final int BLASTER = 0;
     public static final int HEAVY = 1;
     public static final int BRACELET = 2;
+    /** El repulsor de palma que el traje trae de serie. */
+    public static final int BASE = 3;
 
     public static final Type<ShotPayload> TYPE = new Type<>(IronMod.id("shot"));
 

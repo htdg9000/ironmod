@@ -58,9 +58,9 @@ public final class SuitModels {
             // El emisor del antebrazo solo se ve con un blaster instalado o el guantelete sacado
             GearSyncPayload state = ClientGearState.get(entity.getId());
             SuitData data = SuitCaseItem.data(stack);
-            model.rightArm.getChild("blaster").visible =
-                    data.hasBlaster() || (state != null && state.gauntlet());
-            model.leftArm.getChild("blaster").visible = data.hasBlaster();
+            // Los repulsores de las palmas vienen de serie
+            model.rightArm.getChild("blaster").visible = true;
+            model.leftArm.getChild("blaster").visible = true;
             for (ModelPart arm : new ModelPart[]{model.rightArm, model.leftArm}) {
                 arm.getChild("cannon").visible = data.has(SuitModule.BLASTER);
                 arm.getChild("heavy_cannon").visible = data.has(SuitModule.HEAVY_BLASTER);

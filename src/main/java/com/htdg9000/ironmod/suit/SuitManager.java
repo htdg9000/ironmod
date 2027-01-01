@@ -473,6 +473,9 @@ public final class SuitManager {
             fireBracelet(player, player.getOffhandItem());
         } else if (isBracelet(gear.artifact()) && (gear.gauntlet() || data != null)) {
             fireBracelet(player, gear.artifact());
+        } else if (data != null) {
+            // Sin mejora de blaster quedan los repulsores de las palmas
+            fireSuit(player, gear, data);
         }
     }
 
@@ -482,7 +485,8 @@ public final class SuitManager {
             return;
         }
         boolean heavy = data.has(SuitModule.HEAVY_BLASTER);
-        int cost = heavy ? 120 : 40;
+        boolean base = !data.hasBlaster();
+        int cost = heavy ? 120 : base ? 15 : 40;
         if (!player.isCreative()) {
             if (data.energy() < cost) {
                 sound(player, SoundEvents.IRON_TRAPDOOR_CLOSE, 0.5F, 2.0F);
@@ -495,8 +499,9 @@ public final class SuitManager {
         breakStealth(player);
         boolean left = gear.nextHandIsLeft();
         player.swing(left ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, true);
-        beam(player, left ? -0.35 : 0.35, 40, heavy ? 12F : 6F, heavy ? 1.2 : 0.3,
-                heavy ? ShotPayload.HEAVY : ShotPayload.BLASTER);
+        beam(player, left ? -0.35 : 0.35, base ? 24 : 40, heavy ? 12F : base ? 3F : 6F,
+                heavy ? 1.2 : base ? 0.1 : 0.3,
+                heavy ? ShotPayload.HEAVY : base ? ShotPayload.BASE : ShotPayload.BLASTER);
         sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 1.0F, heavy ? 0.6F : 1.5F);
     }
 

@@ -23,10 +23,11 @@ import java.util.Map;
 /** Dibuja los lasers en el mundo: el rayo del pecho y los disparos de manos. */
 public final class BeamRenderer {
     private static final int CHEST_COLOR = 0xFF1E14;
-    /** Color por tipo de disparo: blaster, blaster pesado y pulsera. */
-    private static final int[] SHOT_COLORS = {0xFF1E14, 0x1E7CFF, 0x14D8FF};
-    private static final double[] SHOT_RANGES = {40, 40, 24};
+    /** Color por tipo de disparo: blaster, blaster pesado, pulsera y repulsor de serie. */
+    private static final int[] SHOT_COLORS = {0xFF1E14, 0x1E7CFF, 0x14D8FF, 0x1E90FF};
+    private static final double[] SHOT_RANGES = {40, 40, 24, 24};
     private static final int SHOT_TICKS = 7;
+    private static final double BOLT_SPEED = 5;
     private static final int IMPACT_TICKS = 11;
 
     private record Shot(ShotPayload data, long start) {
@@ -49,7 +50,7 @@ public final class BeamRenderer {
         if (mc.level != null) {
             SHOTS.add(new Shot(payload, mc.level.getGameTime()));
             if (mc.level.getEntity(payload.entityId()) instanceof LivingEntity living
-                    && hit(living, payload)) {
+                    && payload.kind() != ShotPayload.BASE && hit(living, payload)) {
                 debris(mc.level, new Vec3(payload.x(), payload.y(), payload.z()), 10);
             }
         }
@@ -126,26 +127,26 @@ public final class BeamRenderer {
             float open = Math.min(1, Math.min((age - ChestBeam.CHARGE) / 4F, (ChestBeam.END - age) / 8F));
             float since = age - ChestBeam.CHARGE;
             Vec3 direction = to.subtract(from).normalize();
-            Laser.beam(buffer, pose, from, to, 0.25F * open, CHEST_COLOR, 1, 0.4F, 1);
+            Laser.beam(buffer, pose, from, to, 0.34F * open, CHEST_COLOR, 1, 0.4F, 1);
 
             // Salida: fogonazo al arrancar, destello fijo y anillos que se abren
-            Laser.flare(buffer, pose, from, (0.28F + Math.max(0, 0.5F - since * 0.08F)) * open, CHEST_COLOR, 0.95F);
+            Laser.flare(buffer, pose, from, (0.38F + Math.max(0, 0.6F - since * 0.1F)) * open, CHEST_COLOR, 0.95F);
             for (int i = 0; i < 2; i++) {
                 float wave = (since / 9F + i * 0.5F) % 1;
                 Laser.ring(buffer, pose, from.add(direction.scale(0.15 + wave * 0.7)), direction,
-                        (0.1F + wave * 0.4F) * open, 0.06F, CHEST_COLOR, (1 - wave) * 0.8F * open);
+                        (0.14F + wave * 0.5F) * open, 0.08F, CHEST_COLOR, (1 - wave) * 0.8F * open);
             }
 
             // Final: bola de energia y, si da contra algo, onda y chispas
             float throb = 1 + 0.12F * (float) Math.sin(clock * 2.6F);
-            Laser.flare(buffer, pose, to, 0.6F * open * throb, CHEST_COLOR, 1);
+            Laser.flare(buffer, pose, to, 0.8F * open * throb, CHEST_COLOR, 1);
             if (ChestBeam.origin(living, partial).distanceTo(ChestBeam.end(living, partial)) < ChestBeam.RANGE - 0.4) {
                 float wave = (since / 7F) % 1;
-                Laser.ring(buffer, pose, to.subtract(direction.scale(0.05)), direction, 0.2F + wave * 1.2F, 0.12F,
+                Laser.ring(buffer, pose, to.subtract(direction.scale(0.05)), direction, 0.3F + wave * 1.5F, 0.15F,
                         CHEST_COLOR, (1 - wave) * open);
                 for (int i = 0; i < 2; i++) {
                     float phase = since / 6F + i * 0.5F;
-                    Laser.sparks(buffer, pose, to, direction.scale(-1), 9, 1.6F * open, CHEST_COLOR, phase % 1,
+                    Laser.sparks(buffer, pose, to, direction.scale(-1), 10, 2F * open, CHEST_COLOR, phase % 1,
                             start * 31 + i * 977 + (long) phase * 7919);
                 }
             }
@@ -167,6 +168,10 @@ public final class BeamRenderer {
             int color = SHOT_COLORS[kind];
             float width = kind == ShotPayload.HEAVY ? 0.22F : 0.12F;
             Vec3 direction = to.subtract(from).normalize();
+            if (kind == ShotPayload.BASE) {
+                bolt(buffer, pose, from, to, direction, color, life, hit(living, data), shot.start());
+                continue;
+            }
             if (fade > 0) {
                 Laser.beam(buffer, pose, from, to, width * (0.4F + 0.6F * fade), color, Math.min(1, fade * 2),
                         0.5F, 1);
@@ -190,6 +195,30 @@ public final class BeamRenderer {
             }
         }
         buffers.endBatch(RenderType.debugQuads());
+    }
+
+    /** El disparo de serie: un trazo corto que viaja de la palma al blanco. */
+    private static void bolt(VertexConsumer buffer, Matrix4f pose, Vec3 from, Vec3 to, Vec3 direction, int color,
+                             float life, boolean hit, long seed) {
+        double distance = from.distanceTo(to);
+        double head = Math.min(distance, 0.9 + life * BOLT_SPEED);
+        double tail = Math.max(0, life * BOLT_SPEED - 0.7);
+        if (tail < head) {
+            Vec3 tip = from.add(direction.scale(head));
+            Laser.beam(buffer, pose, from.add(direction.scale(tail)), tip, 0.11F, color, 1, 0.25F, 1);
+            Laser.flare(buffer, pose, tip, 0.15F, color, 0.9F);
+        }
+        if (life < 3) {
+            Laser.flare(buffer, pose, from, 0.22F * (1 - life / 3), color, 1 - life / 3);
+        }
+        // Impacto cuando el trazo llega
+        float since = (life - (float) (distance / BOLT_SPEED)) / 5;
+        if (hit && since >= 0 && since < 1) {
+            Laser.flare(buffer, pose, to, 0.35F * (1 - since), color, 1 - since);
+            Laser.ring(buffer, pose, to.subtract(direction.scale(0.05)), direction, 0.1F + since * 0.6F, 0.07F,
+                    color, 1 - since);
+            Laser.sparks(buffer, pose, to, direction.scale(-1), 7, 0.9F, color, since, seed * 31);
+        }
     }
 
     private BeamRenderer() {

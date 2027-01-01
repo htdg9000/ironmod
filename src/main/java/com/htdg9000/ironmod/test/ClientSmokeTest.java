@@ -194,6 +194,19 @@ public final class ClientSmokeTest {
         pause("apuntar", 20, () -> look(mc, CameraType.FIRST_PERSON, 0, 3));
         photo(mc, "laser_disparo", 2, () -> onServer(SuitManager::fire));
         pause("tras el disparo", 30, () -> { });
+        // El repulsor de serie, sin mejora en los brazos
+        String[] arms = new String[1];
+        pause("quitar blaster", 20, () -> onServer(player -> {
+            List<String> modules = new ArrayList<>(SuitManager.gear(player).suit().modules());
+            arms[0] = modules.set(SuitModule.BLASTER.slot().ordinal(), "");
+            SuitManager.updateWornSuit(player, SuitManager.gear(player).suit().withModules(modules));
+        }));
+        photo(mc, "laser_base", 3, () -> onServer(SuitManager::fire));
+        pause("devolver blaster", 20, () -> onServer(player -> {
+            List<String> modules = new ArrayList<>(SuitManager.gear(player).suit().modules());
+            modules.set(SuitModule.BLASTER.slot().ordinal(), arms[0]);
+            SuitManager.updateWornSuit(player, SuitManager.gear(player).suit().withModules(modules));
+        }));
         pause("rayo del pecho", 100, () -> onServer(player -> {
             List<String> beam = new ArrayList<>(player.getData(com.htdg9000.ironmod.registry.ModContent.GEAR.get())
                     .suit().modules());

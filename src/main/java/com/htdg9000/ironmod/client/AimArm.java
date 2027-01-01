@@ -10,7 +10,7 @@ import net.neoforged.neoforge.client.event.RenderHandEvent;
 
 /** En primera persona, al disparar se levanta hacia la mira el brazo que dispara, con su canon. */
 final class AimArm {
-    private static final float SCALE = 0.8F;
+    private static final float SCALE = 0.52F;
 
     private static boolean left;
     private static boolean charging;
@@ -53,12 +53,12 @@ final class AimArm {
         PoseStack pose = event.getPoseStack();
         pose.pushPose();
         // La palma queda donde nace el laser
-        pose.translate(side * 0.34F + Mth.sin(age * 5.3F) * shiver,
-                -0.33F - (1 - raise) * 0.6F + Mth.sin(age * 7.1F) * shiver,
-                -0.68F + kick * 0.09F);
-        pose.mulPose(Axis.YP.rotationDegrees(side * 11));
-        pose.mulPose(Axis.XP.rotationDegrees(7 + kick * 9));
-        pose.mulPose(Axis.ZP.rotationDegrees(side * -14));
+        pose.translate(side * 0.33F + Mth.sin(age * 5.3F) * shiver,
+                -0.25F - (1 - raise) * 0.6F + Mth.sin(age * 7.1F) * shiver,
+                -0.74F + kick * 0.09F);
+        pose.mulPose(Axis.YP.rotationDegrees(side * 13));
+        pose.mulPose(Axis.XP.rotationDegrees(14 + kick * 9));
+        pose.mulPose(Axis.ZP.rotationDegrees(side * 65));
         // Del espacio del modelo (brazo colgando) al brazo extendido hacia delante
         pose.mulPose(Axis.XP.rotationDegrees(90));
         pose.mulPose(Axis.ZP.rotationDegrees(180));

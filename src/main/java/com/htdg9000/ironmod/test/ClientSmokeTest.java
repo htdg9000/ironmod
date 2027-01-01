@@ -120,7 +120,7 @@ public final class ClientSmokeTest {
     private static void photo(Minecraft mc, String name, int wait, Runnable setup) {
         pause("preparar " + name, wait, () -> {
             // El editor necesita la interfaz; las fotos del mundo se hacen sin ella
-            mc.options.hideGui = !name.startsWith("editor") && !name.equals("maletin_suelo");
+            mc.options.hideGui = !name.startsWith("editor") && !name.startsWith("blaster") && !name.equals("maletin_suelo");
             setup.run();
         });
         pause("captura " + name, 10, () -> Screenshot.grab(mc.gameDirectory, name + ".png",
@@ -183,6 +183,14 @@ public final class ClientSmokeTest {
         });
         pause("vista por detras", 60, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
         pause("vista de frente", 60, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        photo(mc, "blaster_traje", 30, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 45, 10));
+        photo(mc, "blaster_primera_persona", 30, () -> look(mc, CameraType.FIRST_PERSON, 0, 5));
+        pause("blaster en la mano", 20, () -> onServer(player -> player.setItemInHand(InteractionHand.MAIN_HAND,
+                new net.minecraft.world.item.ItemStack(ModItems.MODULES.get(SuitModule.HEAVY_BLASTER).get()))));
+        photo(mc, "blaster_objeto", 30, () -> { });
+        photo(mc, "blaster_objeto_fuera", 30, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 45, 10));
+        pause("mano vacia", 10, () -> onServer(player -> player.setItemInHand(InteractionHand.MAIN_HAND,
+                net.minecraft.world.item.ItemStack.EMPTY)));
         pause("disparo", 30, () -> onServer(SuitManager::fire));
         pause("rayo del pecho", 100, () -> onServer(player -> {
             List<String> beam = new ArrayList<>(player.getData(com.htdg9000.ironmod.registry.ModContent.GEAR.get())
@@ -223,6 +231,7 @@ public final class ClientSmokeTest {
                 () -> mc.screen instanceof SuitStationScreen, 30, 600);
         photo(mc, "editor_modulos", 30, () -> { });
         photo(mc, "editor_personalizar", 20, () -> ((SuitStationScreen) mc.screen).showTab(1));
+        photo(mc, "editor_integridad", 20, () -> ((SuitStationScreen) mc.screen).showIntegrityHud());
         photo(mc, "editor_energia", 20, () -> ((SuitStationScreen) mc.screen).showEnergyHud());
         pause("cerrar portico", 10, () -> mc.player.closeContainer());
         photo(mc, "portico_frente", 60, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 0, 10));

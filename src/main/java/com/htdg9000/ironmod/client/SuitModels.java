@@ -1,6 +1,7 @@
 package com.htdg9000.ironmod.client;
 
 import com.htdg9000.ironmod.suit.SuitData;
+import com.htdg9000.ironmod.suit.SuitModule;
 import com.htdg9000.ironmod.IronMod;
 import com.htdg9000.ironmod.item.SuitCaseItem;
 import com.htdg9000.ironmod.item.SuitPieceItem;
@@ -56,9 +57,14 @@ public final class SuitModels {
         if (slot == EquipmentSlot.CHEST) {
             // El emisor del antebrazo solo se ve con un blaster instalado o el guantelete sacado
             GearSyncPayload state = ClientGearState.get(entity.getId());
+            SuitData data = SuitCaseItem.data(stack);
             model.rightArm.getChild("blaster").visible =
-                    SuitCaseItem.data(stack).hasBlaster() || (state != null && state.gauntlet());
-            model.leftArm.getChild("blaster").visible = SuitCaseItem.data(stack).hasBlaster();
+                    data.hasBlaster() || (state != null && state.gauntlet());
+            model.leftArm.getChild("blaster").visible = data.hasBlaster();
+            for (ModelPart arm : new ModelPart[]{model.rightArm, model.leftArm}) {
+                arm.getChild("cannon").visible = data.has(SuitModule.BLASTER);
+                arm.getChild("heavy_cannon").visible = data.has(SuitModule.HEAVY_BLASTER);
+            }
         }
         return model;
     }

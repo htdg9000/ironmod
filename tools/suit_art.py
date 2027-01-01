@@ -98,6 +98,36 @@ def pair(box):
     return [box, mirrored(box)]
 
 
+def blaster_boxes():
+    """Canon de antebrazo: sobresale por fuera del brazo, con la boca junto a la mano."""
+    def box(origin, size, front, side, top):
+        return Box("right_arm", origin, size, front, side, top=top, child="cannon")
+
+    return [
+        box((-5.6, 2, -1.5), (2, 6, 3), g("GG Gg gg gg gg hh"), g("GGG Ggg ghg ghg ggg hhh"), rows(2, "GGG")),
+        box((-6, 3, -2), (3, 1, 4), ["BBB"], ["BBBB"], rows(3, "BBBB")),
+        box((-6, 6, -2), (3, 1, 4), ["bbb"], ["bbbb"], rows(3, "bbbb")),
+        # canon y boca encendida
+        box((-5.6, 8, -1), (2, 3, 2), g("hh hh GG"), g("hh hh GG"), rows(2, "WW")),
+    ]
+
+
+def heavy_boxes():
+    """Version pesada: carcasa ancha, deposito de luz arriba y dos canones."""
+    def box(origin, size, front, side, top):
+        return Box("right_arm", origin, size, front, side, top=top, child="heavy_cannon")
+
+    return [
+        box((-6.6, 1, -2), (3, 7, 4), g("GGG Ggg ggg ggg ggg ggg hhh"),
+            g("GGGG Gggg ghhg gggg ghhg gggg hhhh"), rows(3, "GGGG")),
+        box((-7, 2, -2.5), (4, 1, 5), ["BBBB"], ["BBBBB"], rows(4, "BBBBB")),
+        box((-7, 6, -2.5), (4, 1, 5), ["bbbb"], ["bbbbb"], rows(4, "bbbbb")),
+        box((-6.2, -1, -1), (2, 2, 2), g("WW cc"), g("WW cc"), rows(2, "GG")),
+        box((-6.2, 8, -2), (2, 3, 1), g("hh hh BB"), g("h h B"), ["WW"]),
+        box((-6.2, 8, 1), (2, 3, 1), g("hh hh BB"), g("h h B"), ["WW"]),
+    ]
+
+
 def pieces():
     ears = Box("head", (4.2, -6.5, -2), (1, 4, 4), g("b b b d"), g(".bb. bGGb bggb .dd."),
                top=g("b b b b"))
@@ -131,8 +161,7 @@ def pieces():
         *right_arm, *[mirrored(box) for box in right_arm],
         # emisores en las palmas
         *pair(Box("right_arm", (-2, 9.6, -1), (2, 1, 2), ["WW"], ["WW"], top=["WW", "WW"], child="blaster")),
-        Box("right_arm", (-4.4, 6, -1), (2, 4, 2), g("GG hh GG kk"), g("GG hh GG gg"),
-            child="blaster"),
+        *[both for box in blaster_boxes() + heavy_boxes() for both in pair(box)],
     ]
     right_leg = [
         Box("right_leg", (-2, 0, -2), (4, 12, 4), LEG[:9] + ["...."] * 3,

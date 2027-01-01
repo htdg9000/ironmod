@@ -68,6 +68,7 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     private static ResourceLocation wheel;
 
     private static final String[] STYLE_KEYS = {"vertical", "health", "food"};
+    private static final String[] HUD_BARS = {"energy", "integrity"};
     /** Pantalla en miniatura donde se coloca la barra. */
     private static final int MINI_X = 80;
     private static final int MINI_Y = 48;
@@ -77,6 +78,8 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     private int tab = 0;
     /** Dentro de personalizar: ajustes del indicador de energia en vez de los colores. */
     private boolean energyHud;
+    /** Barra que se esta ajustando. */
+    private HudSettings hud = HudSettings.ENERGY;
     private int piece = -1;
     private int zone = 0;
     private ArmorStand preview;
@@ -186,19 +189,31 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
         return wheel;
     }
 
+    public void showIntegrityHud() {
+        showEnergyHud();
+        hud = HudSettings.INTEGRITY;
+    }
+
     public void showEnergyHud() {
         showTab(1);
         energyHud = true;
     }
 
     private boolean clickHud(double mouseX, double mouseY) {
+        for (int i = 0; i < HUD_BARS.length; i++) {
+            if (inside(mouseX, mouseY, leftPos + 24 + i * 92, topPos + 206, 88, 18)) {
+                hud = i == 0 ? HudSettings.ENERGY : HudSettings.INTEGRITY;
+                playClick();
+                return true;
+            }
+        }
         for (int i = 0; i < STYLE_KEYS.length; i++) {
             if (inside(mouseX, mouseY, leftPos + 12 + i * 100, topPos + 24, 96, 16)) {
-                HudSettings.style = i;
+                hud.style = i;
                 return saveHud();
             }
         }
-        if (HudSettings.style == 0) {
+        if (hud.style == 0) {
             if (inside(mouseX, mouseY, leftPos + MINI_X, topPos + MINI_Y, MINI_W, MINI_H)) {
                 dragging = 3;
                 placeBar(mouseX, mouseY);
@@ -209,16 +224,16 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
                 for (int sign = -1; sign <= 1; sign += 2) {
                     if (inside(mouseX, mouseY, leftPos + 160 + sign * 40 - 9, topPos + 152 + row * 22, 18, 16)) {
                         if (row == 0) {
-                            HudSettings.height = (int) HudSettings.clamp(HudSettings.height + sign * 10, 20, 150);
+                            hud.height = (int) HudSettings.clamp(hud.height + sign * 10, 20, 150);
                         } else {
-                            HudSettings.width = (int) HudSettings.clamp(HudSettings.width + sign, 3, 16);
+                            hud.width = (int) HudSettings.clamp(hud.width + sign, 3, 16);
                         }
                         return saveHud();
                     }
                 }
             }
         }
-        if (inside(mouseX, mouseY, leftPos + 120, topPos + 206, 80, 18)) {
+        if (inside(mouseX, mouseY, leftPos + 224, topPos + 206, 72, 18)) {
             energyHud = false;
             seen = -1;
             playClick();
@@ -228,20 +243,20 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     }
 
     private boolean saveHud() {
-        HudSettings.save();
+        hud.save();
         playClick();
         return true;
     }
 
     private void placeBar(double mouseX, double mouseY) {
-        HudSettings.x = HudSettings.clamp((float) ((mouseX - leftPos - MINI_X) / MINI_W), 0, 1);
-        HudSettings.y = HudSettings.clamp((float) ((mouseY - topPos - MINI_Y) / MINI_H), 0, 1);
+        hud.x = HudSettings.clamp((float) ((mouseX - leftPos - MINI_X) / MINI_W), 0, 1);
+        hud.y = HudSettings.clamp((float) ((mouseY - topPos - MINI_Y) / MINI_H), 0, 1);
     }
 
     private void renderEnergyHud(GuiGraphics graphics, int mouseX, int mouseY) {
         for (int i = 0; i < STYLE_KEYS.length; i++) {
             option(graphics, Component.translatable("gui.ironmod.hud." + STYLE_KEYS[i]),
-                    leftPos + 12 + i * 100, topPos + 24, 96, 16, HudSettings.style == i, mouseX, mouseY);
+                    leftPos + 12 + i * 100, topPos + 24, 96, 16, hud.style == i, mouseX, mouseY);
         }
         int x = leftPos + MINI_X;
         int y = topPos + MINI_Y;
@@ -250,25 +265,34 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
         graphics.fill(x + 50, y + MINI_H - 7, x + 110, y + MINI_H - 1, 0xFF55504A);
         graphics.fill(x + 50, y + MINI_H - 12, x + 78, y + MINI_H - 9, 0xFFD9534F);
         graphics.fill(x + 82, y + MINI_H - 12, x + 110, y + MINI_H - 9, 0xFFB07A3C);
-        if (HudSettings.style == 0) {
-            // A escala de un tercio, aproximadamente
-            int barWidth = Math.max(2, HudSettings.width / 2);
-            int barHeight = Math.max(6, HudSettings.height / 3);
-            SuitHud.bar(graphics, x + Math.round(HudSettings.x * (MINI_W - barWidth - 2)) + 1,
-                    y + Math.round(HudSettings.y * (MINI_H - barHeight - 2)) + 1, barWidth, barHeight, 0.75F, true);
+        // Las dos barras, cada una donde este puesta; a un tercio de escala, aproximadamente
+        for (HudSettings other : new HudSettings[]{HudSettings.ENERGY, HudSettings.INTEGRITY}) {
+            if (other.style == 0) {
+                int barWidth = Math.max(2, other.width / 2);
+                int barHeight = Math.max(6, other.height / 3);
+                SuitHud.bar(graphics, other, x + Math.round(other.x * (MINI_W - barWidth - 2)) + 1,
+                        y + Math.round(other.y * (MINI_H - barHeight - 2)) + 1, barWidth, barHeight, 0.75F, true);
+            } else {
+                boolean stacked = other == HudSettings.INTEGRITY && HudSettings.ENERGY.style == other.style;
+                SuitHud.bar(graphics, other, other.style == 1 ? x + 50 : x + 82,
+                        y + MINI_H - (stacked ? 20 : 16), 28, 2, 0.75F, false);
+            }
+        }
+        if (hud.style == 0) {
             for (int row = 0; row < 2; row++) {
                 int rowY = topPos + 152 + row * 22;
                 Component text = Component.translatable(row == 0 ? "gui.ironmod.hud.height" : "gui.ironmod.hud.width",
-                        row == 0 ? HudSettings.height : HudSettings.width);
+                        row == 0 ? hud.height : hud.width);
                 graphics.drawString(font, text, leftPos + 160 - font.width(text) / 2, rowY + 4, TEXT, true);
                 option(graphics, Component.literal("-"), leftPos + 111, rowY, 18, 16, false, mouseX, mouseY);
                 option(graphics, Component.literal("+"), leftPos + 191, rowY, 18, 16, false, mouseX, mouseY);
             }
-        } else {
-            int barX = HudSettings.style == 1 ? x + 50 : x + 82;
-            SuitHud.bar(graphics, barX, y + MINI_H - 16, 28, 2, 0.75F, false);
         }
-        option(graphics, Component.translatable("gui.ironmod.hud.back"), leftPos + 120, topPos + 206, 80, 18,
+        for (int i = 0; i < HUD_BARS.length; i++) {
+            option(graphics, Component.translatable("gui.ironmod.hud." + HUD_BARS[i]), leftPos + 24 + i * 92,
+                    topPos + 206, 88, 18, (hud == HudSettings.INTEGRITY) == (i == 1), mouseX, mouseY);
+        }
+        option(graphics, Component.translatable("gui.ironmod.hud.back"), leftPos + 224, topPos + 206, 72, 18,
                 false, mouseX, mouseY);
     }
 
@@ -375,7 +399,7 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (dragging == 3) {
-            HudSettings.save();
+            hud.save();
         }
         if (dragging != 0) {
             dragging = 0;

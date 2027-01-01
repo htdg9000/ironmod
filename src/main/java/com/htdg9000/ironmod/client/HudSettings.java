@@ -9,39 +9,53 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Properties;
 
-/** Como quiere ver cada jugador la energia del traje. Se guarda en config/ironmod-hud.properties. */
+/** Donde y como ve cada jugador las barras del traje. Se guarda en config/ironmod-hud.properties. */
 final class HudSettings {
+    private static final Properties SAVED = load();
+    static final HudSettings ENERGY = new HudSettings("", 0.98F, 0xFFE8C46E, 0xFFFFE9B0);
+    static final HudSettings INTEGRITY = new HudSettings("integrity.", 0.02F, 0xFFD9534F, 0xFFFF9A90);
+
+    private final String prefix;
+    final int color;
+    final int shine;
     /** 0 = barra vertical, 1 = sobre corazones y armadura, 2 = sobre la comida. */
-    static int style;
+    int style;
     /** Posicion de la barra vertical, de 0 a 1 sobre el hueco libre de la pantalla. */
-    static float x = 0.98F;
-    static float y = 0.5F;
-    static int height = 60;
-    static int width = 6;
+    float x;
+    float y;
+    int height;
+    int width;
+
+    private HudSettings(String prefix, float defaultX, int color, int shine) {
+        this.prefix = prefix;
+        this.color = color;
+        this.shine = shine;
+        style = (int) clamp(read("style", 0), 0, 2);
+        x = clamp(read("x", defaultX), 0, 1);
+        y = clamp(read("y", 0.5F), 0, 1);
+        height = (int) clamp(read("height", 60), 20, 150);
+        width = (int) clamp(read("width", 6), 3, 16);
+    }
 
     private static Path file() {
         return FMLPaths.CONFIGDIR.get().resolve("ironmod-hud.properties");
     }
 
-    static {
+    private static Properties load() {
+        Properties saved = new Properties();
         if (Files.exists(file())) {
             try (Reader reader = Files.newBufferedReader(file())) {
-                Properties saved = new Properties();
                 saved.load(reader);
-                style = (int) clamp(read(saved, "style", style), 0, 2);
-                x = clamp(read(saved, "x", x), 0, 1);
-                y = clamp(read(saved, "y", y), 0, 1);
-                height = (int) clamp(read(saved, "height", height), 20, 150);
-                width = (int) clamp(read(saved, "width", width), 3, 16);
             } catch (IOException error) {
                 // Sin archivo legible se usan los valores por defecto
             }
         }
+        return saved;
     }
 
-    private static float read(Properties saved, String key, float fallback) {
+    private float read(String key, float fallback) {
         try {
-            return Float.parseFloat(saved.getProperty(key, Float.toString(fallback)));
+            return Float.parseFloat(SAVED.getProperty(prefix + key, Float.toString(fallback)));
         } catch (NumberFormatException error) {
             return fallback;
         }
@@ -51,20 +65,16 @@ final class HudSettings {
         return Math.max(min, Math.min(max, value));
     }
 
-    static void save() {
-        Properties saved = new Properties();
-        saved.setProperty("style", Integer.toString(style));
-        saved.setProperty("x", Float.toString(x));
-        saved.setProperty("y", Float.toString(y));
-        saved.setProperty("height", Integer.toString(height));
-        saved.setProperty("width", Integer.toString(width));
+    void save() {
+        SAVED.setProperty(prefix + "style", Integer.toString(style));
+        SAVED.setProperty(prefix + "x", Float.toString(x));
+        SAVED.setProperty(prefix + "y", Float.toString(y));
+        SAVED.setProperty(prefix + "height", Integer.toString(height));
+        SAVED.setProperty(prefix + "width", Integer.toString(width));
         try (Writer writer = Files.newBufferedWriter(file())) {
-            saved.store(writer, "Indicador de energia del traje");
+            SAVED.store(writer, "Barras del traje");
         } catch (IOException error) {
             // No es grave: se volvera a intentar en el proximo cambio
         }
-    }
-
-    private HudSettings() {
     }
 }

@@ -53,6 +53,75 @@ def item_model(name, *layers):
     })
 
 
+def blaster_item(name, boxes):
+    """Modelo 3D del blaster como objeto: cada caja de un color liso con cantos claros y oscuros."""
+    colors = {"brass": (232, 190, 98), "steel": (172, 176, 182), "dark": (88, 90, 98), "light": (200, 255, 246)}
+    atlas = Image.new("RGBA", (16, 16), CLEAR)
+    uvs = {}
+    for index, (key, base) in enumerate(colors.items()):
+        x = index * 4
+        for j in range(4):
+            factor = 1.22 if j == 0 else 0.72 if j == 3 else 1.0
+            for i in range(4):
+                atlas.putpixel((x + i, j), (*(min(255, int(c * factor)) for c in base), 255))
+        uvs[key] = [x, 0, x + 4, 4]
+    save(atlas, ASSETS / f"textures/item/{name}_3d.png")
+    elements = []
+    for start, end, color in boxes:
+        faces = {side: {"uv": [uvs[color][0], 0, uvs[color][2], 1] if side == "up" else uvs[color],
+                        "texture": "#all"} for side in ("north", "south", "east", "west", "up", "down")}
+        element = {"from": start, "to": end, "faces": faces}
+        if color == "light":
+            element["neoforge_data"] = {"block_light": 15, "sky_light": 15}
+        elements.append(element)
+
+    def view(rotation, translation, scale):
+        return {"rotation": rotation, "translation": translation, "scale": [scale] * 3}
+
+    # el canon apunta al norte (-z); cada vista lo gira hacia delante
+    write_json(ASSETS / f"models/item/{name}.json", {
+        "gui_light": "side",
+        "textures": {"all": f"ironmod:item/{name}_3d", "particle": f"ironmod:item/{name}_3d"},
+        "elements": elements,
+        "display": {
+            "gui": view([30, 135, 0], [0, 0, 0], 0.95),
+            "ground": view([0, 0, 0], [0, 3, 0], 0.5),
+            "fixed": view([0, 90, 0], [0, 0, 0], 0.9),
+            "thirdperson_righthand": view([90, 0, 0], [0, 0, -2], 0.6),
+            "thirdperson_lefthand": view([90, 0, 0], [0, 0, -2], 0.6),
+            "firstperson_righthand": view([0, 5, 0], [0, 3, 0], 0.6),
+            "firstperson_lefthand": view([0, 5, 0], [0, 3, 0], 0.6),
+        },
+    })
+
+
+def blaster_items():
+    blaster_item("blaster_module", [
+        ([5, 5, 6], [11, 11, 14], "steel"),
+        ([4.5, 4.5, 7], [11.5, 11.5, 8.5], "brass"),
+        ([4.5, 4.5, 11.5], [11.5, 11.5, 13], "brass"),
+        ([6, 6, 2], [10, 10, 6], "dark"),
+        ([5.5, 5.5, 1.5], [10.5, 10.5, 3], "brass"),
+        ([7, 7, 1], [9, 9, 1.5], "light"),
+        ([7, 1, 10], [9, 5, 12.5], "dark"),
+        ([7, 11, 9], [9, 12, 11], "light"),
+    ])
+    blaster_item("heavy_blaster_module", [
+        ([3, 4, 6], [13, 11, 15], "steel"),
+        ([2.5, 3.5, 7], [13.5, 11.5, 8.5], "brass"),
+        ([2.5, 3.5, 12.5], [13.5, 11.5, 14], "brass"),
+        ([3.5, 5.5, 1], [7.5, 9.5, 6], "dark"),
+        ([8.5, 5.5, 1], [12.5, 9.5, 6], "dark"),
+        ([3, 5, 1], [8, 10, 2.5], "brass"),
+        ([8, 5, 1], [13, 10, 2.5], "brass"),
+        ([4.5, 6.5, 0.5], [6.5, 8.5, 1], "light"),
+        ([9.5, 6.5, 0.5], [11.5, 8.5, 1], "light"),
+        ([6, 11, 8], [10, 14, 12], "light"),
+        ([5.5, 14, 8], [10.5, 15, 12], "dark"),
+        ([7, 0, 11], [9, 4, 13.5], "dark"),
+    ])
+
+
 def case_textures():
     images = suit_art.icon()
     layers = []
@@ -156,6 +225,7 @@ def module_textures():
         drawing(d)
         save(image, ASSETS / f"textures/item/{name}_module.png")
         item_model(f"{name}_module", f"{name}_module")
+    blaster_items()  # estos tienen modelo 3D en vez de icono plano
 
 
 # ---------------------------------------------------------------- bloques
@@ -343,13 +413,15 @@ LANG = {
     "gui.ironmod.module.legs": ("Legs", "Piernas"),
     "gui.ironmod.slot.shoulders": ("Shoulder augment", "Mejora de hombros"),
     "gui.ironmod.slot.legs": ("Leg augment", "Mejora de piernas"),
-    "gui.ironmod.hud": ("Energy HUD", "Energía"),
+    "gui.ironmod.hud": ("HUD bars", "Barras del HUD"),
     "gui.ironmod.hud.vertical": ("Vertical bar", "Barra vertical"),
     "gui.ironmod.hud.health": ("Over hearts", "Sobre corazones"),
     "gui.ironmod.hud.food": ("Over food", "Sobre comida"),
     "gui.ironmod.hud.height": ("Height %s", "Alto %s"),
     "gui.ironmod.hud.width": ("Width %s", "Ancho %s"),
     "gui.ironmod.hud.back": ("Back", "Volver"),
+    "gui.ironmod.hud.energy": ("Energy", "Energía"),
+    "gui.ironmod.hud.integrity": ("Integrity", "Integridad"),
     "key.ironmod.beam": ("Fire chest beam", "Disparar el rayo del pecho"),
     "message.ironmod.no_beam": ("Your suit has no chest beam", "Tu traje no lleva rayo de pecho"),
     "tooltip.ironmod.module.chest_beam": ("Press Z: long beam that drains a lot of energy",

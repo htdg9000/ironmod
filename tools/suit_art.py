@@ -76,6 +76,8 @@ class Box:
 # El hueco de la cara lo tapa la visera, que se levanta al ponerse el casco
 HEAD_FRONT = g("dbbbbbbd bBBBBBBb bBGGGGBb b......b b......b b......b b......b d......d")
 HEAD_SIDE = rows(8, "bBBbbbbd")
+# Nuca: nervio central gris y dos placas bajas, como la espalda del torso
+HEAD_BACK = g("dBBGGBBd bBBGGBBb bBBggBBb bbbggbbb bbbddbbb bGbggbGb bGGddGGb dggggggd")
 TORSO_FRONT = g("hgBBBBgh BBbBBbBB bBbbbbBb bbbBBbbb gGbbbbGg gGbBBbGg hgbbbbgh gGbBBbGg "
                 "ggbbbbgg bBbddbBb bbGddGbb dhhbbhhd")
 TORSO_SIDE = rows(4, "bbggGGggggdh")
@@ -104,11 +106,14 @@ def blaster_boxes():
         return Box("right_arm", origin, size, front, side, top=top, child="cannon")
 
     return [
-        box((-5.6, 2, -1.5), (2, 6, 3), g("GG Gg gg gg gg hh"), g("GGG Ggg ghg ghg ggg hhh"), rows(2, "GGG")),
-        box((-6, 3, -2), (3, 1, 4), ["BBB"], ["BBBB"], rows(3, "BBBB")),
-        box((-6, 6, -2), (3, 1, 4), ["bbb"], ["bbbb"], rows(3, "bbbb")),
+        # carcasa de laton con una ranura gris a cada lado
+        box((-5.6, 2, -1.5), (2, 6, 3), g("BB bb bh bh bb dd"), g("BBB bbb bGb bgb bbb ddd"), rows(2, "BBB")),
+        # aros grises y aleta
+        box((-6, 3, -2), (3, 1, 4), ["GGG"], ["GGGG"], rows(3, "GGGG")),
+        box((-6, 6, -2), (3, 1, 4), ["ggg"], ["gggg"], rows(3, "gggg")),
+        box((-6.3, 4, -0.5), (1, 2, 1), g("G g"), g("G g"), ["G"]),
         # canon y boca encendida
-        box((-5.6, 8, -1), (2, 3, 2), g("hh hh GG"), g("hh hh GG"), rows(2, "WW")),
+        box((-5.6, 8, -1), (2, 3, 2), g("BB bb hh"), g("BB bb hh"), rows(2, "WW")),
     ]
 
 
@@ -118,13 +123,14 @@ def heavy_boxes():
         return Box("right_arm", origin, size, front, side, top=top, child="heavy_cannon")
 
     return [
-        box((-6.6, 1, -2), (3, 7, 4), g("GGG Ggg ggg ggg ggg ggg hhh"),
-            g("GGGG Gggg ghhg gggg ghhg gggg hhhh"), rows(3, "GGGG")),
-        box((-7, 2, -2.5), (4, 1, 5), ["BBBB"], ["BBBBB"], rows(4, "BBBBB")),
-        box((-7, 6, -2.5), (4, 1, 5), ["bbbb"], ["bbbbb"], rows(4, "bbbbb")),
-        box((-6.2, -1, -1), (2, 2, 2), g("WW cc"), g("WW cc"), rows(2, "GG")),
-        box((-6.2, 8, -2), (2, 3, 1), g("hh hh BB"), g("h h B"), ["WW"]),
-        box((-6.2, 8, 1), (2, 3, 1), g("hh hh BB"), g("h h B"), ["WW"]),
+        box((-6.6, 1, -2), (3, 7, 4), g("BBB BBb bbb bhb bhb bbb ddd"),
+            g("BBBB BBBb bGGb bGgb bggb bbbb dddd"), rows(3, "BBBB")),
+        box((-7, 2, -2.5), (4, 1, 5), ["GGGG"], ["GGGGG"], rows(4, "GGGGG")),
+        box((-7, 6, -2.5), (4, 1, 5), ["gggg"], ["ggggg"], rows(4, "ggggg")),
+        # deposito de luz
+        box((-6.2, -1, -1), (2, 2, 2), g("GG WW"), g("GG WW"), rows(2, "GG")),
+        box((-6.2, 8, -2), (2, 3, 1), g("BB bb hh"), g("B b h"), ["WW"]),
+        box((-6.2, 8, 1), (2, 3, 1), g("BB bb hh"), g("B b h"), ["WW"]),
     ]
 
 
@@ -133,7 +139,7 @@ def pieces():
                top=g("b b b b"))
     helmet = [
         Box("head", (-4, -8, -4), (8, 8, 8), HEAD_FRONT, HEAD_SIDE, top=rows(8, "BBBBbbbb"),
-            back=HEAD_SIDE, inflate=(0.5, 0.5, 0.5)),
+            back=HEAD_BACK, inflate=(0.5, 0.5, 0.5)),
         # mascara con visor en T
         Box("head", (-3, -5, -4.95), (6, 5, 1), g("GGGGGG kkkkkk GGkkGG gGhhGg gggggg"),
             rows(1, "GGGgg"), top=["GGGGGG"], child="faceplate", inflate=(0.4, 0.5, 0)),
@@ -209,7 +215,7 @@ def rects(box):
             "inner": (u + d + w, v + d), "back": (u + 2 * d + w, v + d)}
 
 
-def metallic(face):
+def metallic(face, glint=True):
     """Reparte el color principal en tres capas: brillo (H), medio (P) y sombra (D)."""
     base = [row[:] for row in face.zone]
     for j in range(face.h):
@@ -221,7 +227,7 @@ def metallic(face):
             bottom = j == face.h - 1 or base[j + 1][i] != "P"
             if value < 200 or (bottom and not top):
                 face.zone[j][i], face.value[j][i] = "D", 255 if value >= 200 else 205
-            elif (value == 255 and top) or (min(face.w, face.h) >= 4 and i + j == (face.w + face.h) // 3):
+            elif (value == 255 and top) or (glint and min(face.w, face.h) >= 4 and i + j == (face.w + face.h) // 3):
                 face.zone[j][i], face.value[j][i] = "H", 255
 
 
@@ -238,7 +244,7 @@ def build():
                 continue
             box.build_faces()
             for face in box.faces.values():
-                metallic(face)
+                metallic(face, glint=box.part != "head")
             for name, (fx, fy) in rects(box).items():
                 face = box.faces[name]
                 for j in range(face.h):

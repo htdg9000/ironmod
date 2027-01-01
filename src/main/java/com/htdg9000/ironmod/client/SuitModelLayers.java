@@ -70,6 +70,8 @@ final class SuitModelLayers {
                 .addBox(-6F, 3F, -2F, 3F, 1F, 4F, new CubeDeformation(0F, 0F, 0F))
                 .texOffs(114, 16).mirror(false)
                 .addBox(-6F, 6F, -2F, 3F, 1F, 4F, new CubeDeformation(0F, 0F, 0F))
+                .texOffs(50, 25).mirror(false)
+                .addBox(-6.3F, 4F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0F, 0F, 0F))
                 .texOffs(0, 25).mirror(false)
                 .addBox(-5.6F, 8F, -1F, 2F, 3F, 2F, new CubeDeformation(0F, 0F, 0F)), PartPose.ZERO);
         rightArm.addOrReplaceChild("heavy_cannon", CubeListBuilder.create()
@@ -103,6 +105,8 @@ final class SuitModelLayers {
                 .addBox(3F, 3F, -2F, 3F, 1F, 4F, new CubeDeformation(0F, 0F, 0F))
                 .texOffs(114, 16).mirror()
                 .addBox(3F, 6F, -2F, 3F, 1F, 4F, new CubeDeformation(0F, 0F, 0F))
+                .texOffs(50, 25).mirror()
+                .addBox(5.3F, 4F, -0.5F, 1F, 2F, 1F, new CubeDeformation(0F, 0F, 0F))
                 .texOffs(0, 25).mirror()
                 .addBox(3.6F, 8F, -1F, 2F, 3F, 2F, new CubeDeformation(0F, 0F, 0F)), PartPose.ZERO);
         leftArm.addOrReplaceChild("heavy_cannon", CubeListBuilder.create()

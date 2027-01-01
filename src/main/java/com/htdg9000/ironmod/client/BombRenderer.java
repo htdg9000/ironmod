@@ -74,7 +74,7 @@ public final class BombRenderer {
                     random.nextGaussian() * 1.2, Math.abs(random.nextGaussian()), random.nextGaussian() * 1.2);
         }
         for (int i = 0; i < 16; i++) {
-            mc.level.addParticle(ParticleTypes.LARGE_SMOKE, at.x + random.nextGaussian(), at.y + 0.2,
+            mc.level.addParticle(ParticleTypes.SMOKE, at.x + random.nextGaussian(), at.y + 0.2,
                     at.z + random.nextGaussian(), 0, 0.05, 0);
         }
         // Tiembla la camara de quien este cerca
@@ -149,10 +149,10 @@ public final class BombRenderer {
             double trail = Math.min(3.5, (orb.age + partial) * ArcBomb.SPEED);
             Laser.beam(buffer, pose, at.subtract(direction.scale(trail)), at, 0.2F, COLOR, 0.9F, 0.05F, 1);
             float throb = 1 + 0.15F * (float) Math.sin(clock * 2.4F);
-            Laser.flare(buffer, pose, at, 0.75F * throb, COLOR, 0.8F);
-            Laser.flare(buffer, pose, at, 0.32F, COLOR, 1);
+            Laser.flare(buffer, pose, at, 1.1F * throb, COLOR, 0.85F);
+            Laser.flare(buffer, pose, at, 0.5F, COLOR, 1);
             Vec3 tilted = new Vec3(Math.cos(clock * 0.6), Math.sin(clock * 0.6), 0.4).normalize();
-            Laser.ring(buffer, pose, at, tilted, 0.45F, 0.05F, COLOR, 0.9F);
+            Laser.ring(buffer, pose, at, tilted, 0.7F, 0.07F, COLOR, 0.9F);
         });
 
         BOOMS.values().forEach(boom -> {
@@ -161,7 +161,7 @@ public final class BombRenderer {
             float grow = 1 - fade * fade * fade;
             float radius = (float) ArcBomb.RADIUS * grow;
             Vec3 at = boom.position().subtract(camera).add(0, 0.2, 0);
-            Laser.flare(buffer, pose, at, radius * 0.8F, COLOR, fade);
+            Laser.flare(buffer, pose, at, radius * 0.9F, COLOR, fade);
             Laser.flare(buffer, pose, at, radius * 0.35F, COLOR, fade);
             // Onda por el suelo y dos aros cruzados que dan forma de esfera
             Laser.ring(buffer, pose, at, new Vec3(0, 1, 0), radius * 1.2F, 0.45F * fade + 0.1F, COLOR, fade);

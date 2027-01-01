@@ -1,7 +1,6 @@
 package com.htdg9000.ironmod.suit;
 
 import com.htdg9000.ironmod.network.BombPayload;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -123,7 +122,6 @@ public final class ArcBomb {
                 target.push(0, 0.35 * strength, 0);
             }
         }
-        level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 3, 0.8, 0.5, 0.8, 0);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS,
                 1.5F, 1.3F);
         level.playSound(null, at.x, at.y, at.z, SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 0.8F, 1.4F);

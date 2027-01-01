@@ -191,7 +191,7 @@ public final class ClientSmokeTest {
             SuitManager.updateWornSuit(player, SuitManager.gear(player).suit().withModules(beam));
         }));
         pause("disparar el rayo", 26, () -> {
-            look(mc, CameraType.THIRD_PERSON_BACK, 25, 5);
+            look(mc, CameraType.FIRST_PERSON, 25, 5);
             onServer(SuitManager::fireChestBeam);
         });
         pause("captura rayo", 5, () -> Screenshot.grab(mc.gameDirectory, "rayo.png",

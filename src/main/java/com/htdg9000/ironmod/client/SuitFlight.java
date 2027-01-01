@@ -314,6 +314,20 @@ final class SuitFlight {
         }
     }
 
+    /** Inclinacion del cuerpo de un jugador en vuelo; identidad si va derecho. */
+    static Quaternionf tiltOf(int entityId, float partial) {
+        State state = STATES.get(entityId);
+        return state == null ? new Quaternionf()
+                : tilt(Mth.lerp(partial, state.tiltXO, state.tiltX), Mth.lerp(partial, state.tiltZO, state.tiltZ));
+    }
+
+    /** Cuanto va echado el cuerpo hacia la direccion horizontal dada, en radianes. */
+    static float forwardLean(int entityId, float partial, float x, float z) {
+        State state = STATES.get(entityId);
+        return state == null ? 0 : Mth.lerp(partial, state.tiltXO, state.tiltX) * x
+                + Mth.lerp(partial, state.tiltZO, state.tiltZ) * z;
+    }
+
     /** Sacude la camara, por ejemplo con una explosion cercana. */
     static void quake(float strength) {
         shake = Math.max(shake, strength);

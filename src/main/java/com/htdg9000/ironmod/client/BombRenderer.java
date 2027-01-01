@@ -28,6 +28,8 @@ public final class BombRenderer {
         Vec3 previous;
         Vec3 velocity;
         int age;
+        /** De la palma (donde la lanza el servidor) a la boca del canon; se reduce al volar. */
+        Vec3 offset = Vec3.ZERO;
     }
 
     private record Boom(Vec3 position, long start) {
@@ -60,6 +62,12 @@ public final class BombRenderer {
             Orb orb = new Orb();
             orb.position = orb.previous = payload.position();
             orb.velocity = payload.velocity();
+            if (mc.level.getEntity(payload.entityId()) instanceof LivingEntity living) {
+                Vec3 look = living.getViewVector(1);
+                float side = look.cross(new Vec3(0, 1, 0)).dot(payload.position()
+                        .subtract(living.getEyePosition())) < 0 ? -1 : 1;
+                orb.offset = AimArm.muzzle(living, side, true, 1).subtract(payload.position());
+            }
             ORBS.put(payload.bombId(), orb);
         } else {
             ORBS.remove(payload.bombId());
@@ -129,9 +137,7 @@ public final class BombRenderer {
                 return;
             }
             Vec3 look = living.getViewVector(partial);
-            Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
-            Vec3 hand = living.getEyePosition(partial).add(look.scale(0.8)).add(right.scale(charge.side()))
-                    .add(0, -0.3, 0).subtract(camera);
+            Vec3 hand = AimArm.muzzle(living, charge.side(), true, partial).subtract(camera);
             float grow = Math.min(1, (clock - charge.start()) / ArcBomb.CHARGE);
             // La bola crece mientras absorbe anillos y chispas
             Laser.flare(buffer, pose, hand, 0.06F + grow * 0.22F, COLOR, 0.5F + grow * 0.5F);
@@ -145,7 +151,8 @@ public final class BombRenderer {
         });
 
         ORBS.values().forEach(orb -> {
-            Vec3 at = orb.previous.lerp(orb.position, partial).subtract(camera);
+            Vec3 at = orb.previous.lerp(orb.position, partial)
+                    .add(orb.offset.scale(Math.max(0, 1 - (orb.age + partial) / 5))).subtract(camera);
             Vec3 direction = orb.velocity.normalize();
             double trail = Math.min(3.5, (orb.age + partial) * ArcBomb.SPEED);
             Laser.beam(buffer, pose, at.subtract(direction.scale(trail)), at, 0.2F, COLOR, 0.9F, 0.05F, 1);

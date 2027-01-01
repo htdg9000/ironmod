@@ -164,6 +164,11 @@ public final class BeamRenderer {
             Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
             Vec3 from = living.getEyePosition(partial).add(look.scale(0.7)).add(right.scale(data.side()))
                     .add(0, -0.3, 0).subtract(camera);
+            int type = Math.floorMod(data.kind(), SHOT_COLORS.length);
+            if (type == ShotPayload.BLASTER || type == ShotPayload.HEAVY) {
+                // Con canon en el antebrazo, el rayo sale de el y no de la palma
+                from = AimArm.muzzle(living, data.side(), type == ShotPayload.HEAVY, partial).subtract(camera);
+            }
             Vec3 to = new Vec3(data.x(), data.y(), data.z()).subtract(camera);
             float life = time - shot.start() + partial;
             float fade = Math.max(0, 1 - life / SHOT_TICKS);

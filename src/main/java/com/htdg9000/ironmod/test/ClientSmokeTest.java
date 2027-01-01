@@ -212,12 +212,21 @@ public final class ClientSmokeTest {
             modules.set(SuitModule.BLASTER.slot().ordinal(), arms[0]);
             SuitManager.updateWornSuit(player, SuitManager.gear(player).suit().withModules(modules));
         }));
+        photo(mc, "blaster_tercera_frente", 3, () -> {
+            look(mc, CameraType.THIRD_PERSON_FRONT, 35, 5);
+            onServer(SuitManager::fire);
+        });
+        pause("tras el tiro", 30, () -> look(mc, CameraType.THIRD_PERSON_BACK, 0, 15));
+        photo(mc, "blaster_tercera_espalda", 3, () -> onServer(SuitManager::fire));
+        pause("primera persona otra vez", 30, () -> look(mc, CameraType.FIRST_PERSON, 0, 3));
         pause("blaster pesado", 30, () -> onServer(player -> {
             List<String> modules = new ArrayList<>(SuitManager.gear(player).suit().modules());
             modules.set(SuitModule.HEAVY_BLASTER.slot().ordinal(), SuitModule.HEAVY_BLASTER.key());
             SuitManager.updateWornSuit(player, SuitManager.gear(player).suit().withModules(modules));
         }));
         photo(mc, "blaster_tiro_pesado", 14, () -> onServer(SuitManager::fire));
+        pause("antes de cargar en tercera", 60, () -> look(mc, CameraType.THIRD_PERSON_BACK, 0, 15));
+        photo(mc, "blaster_tercera_carga", 14, () -> onServer(SuitManager::fire));
         pause("tras la carga", 60, () -> look(mc, CameraType.FIRST_PERSON, 0, -6));
         photo(mc, "bomba_vuelo", 26, () -> onServer(SuitManager::fire));
         pause("tras el vuelo", 60, () -> look(mc, CameraType.FIRST_PERSON, 0, 9));

@@ -120,6 +120,7 @@ public class IronModClient {
             ClientGearState.clear();
             SuitFlight.clear();
             BombRenderer.clear();
+            AimArm.clear();
         });
         NeoForge.EVENT_BUS.addListener(RenderPlayerEvent.Pre.class, GearModels::hideStealthedPlayer);
         NeoForge.EVENT_BUS.addListener(RenderArmEvent.class, GearModels::renderFirstPerson);

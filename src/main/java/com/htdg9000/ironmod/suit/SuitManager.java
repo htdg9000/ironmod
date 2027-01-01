@@ -1,6 +1,7 @@
 package com.htdg9000.ironmod.suit;
 
 import com.htdg9000.ironmod.network.BeamPayload;
+import com.htdg9000.ironmod.network.ShotPayload;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import com.htdg9000.ironmod.network.SuitUpPayload;
 import com.htdg9000.ironmod.IronMod;
@@ -495,7 +496,7 @@ public final class SuitManager {
         boolean left = gear.nextHandIsLeft();
         player.swing(left ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, true);
         beam(player, left ? -0.35 : 0.35, 40, heavy ? 12F : 6F, heavy ? 1.2 : 0.3,
-                heavy ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.END_ROD);
+                heavy ? ShotPayload.HEAVY : ShotPayload.BLASTER);
         sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 1.0F, heavy ? 0.6F : 1.5F);
     }
 
@@ -593,12 +594,12 @@ public final class SuitManager {
         }
         gear.setNextShot(time + 12);
         breakStealth(player);
-        beam(player, 0.35, 24, 5F, 0.2, ParticleTypes.ELECTRIC_SPARK);
+        beam(player, 0.35, 24, 5F, 0.2, ShotPayload.BRACELET);
         sound(player, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.4F, 1.8F);
     }
 
     private static void beam(ServerPlayer player, double side, double range, float damage, double knockback,
-                             ParticleOptions particle) {
+                             int kind) {
         ServerLevel level = (ServerLevel) player.level();
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getLookAngle();
@@ -620,14 +621,10 @@ public final class SuitManager {
             }
         }
 
-        Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
-        Vec3 start = eye.add(look.scale(0.7)).add(right.scale(side)).add(0, -0.3, 0);
-        Vec3 line = end.subtract(start);
-        int steps = Math.max(1, (int) (line.length() * 3));
-        for (int i = 0; i <= steps; i++) {
-            Vec3 point = start.add(line.scale((double) i / steps));
-            level.sendParticles(particle, point.x, point.y, point.z, 1, 0.01, 0.01, 0.01, 0.0);
-        }
+        // El laser lo dibuja cada cliente; aqui solo saltan las chispas del impacto
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, end.x, end.y, end.z, 5, 0.1, 0.1, 0.1, 0.15);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player,
+                new ShotPayload(player.getId(), (float) side, end.x, end.y, end.z, kind));
     }
 
     // ------------------------------------------------------------------ utilidades

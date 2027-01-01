@@ -20,6 +20,8 @@ public final class ModNetwork {
                 (payload, context) -> ClientGearState.update(payload));
         registrar.playToClient(BeamPayload.TYPE, BeamPayload.STREAM_CODEC,
                 (payload, context) -> com.htdg9000.ironmod.client.BeamRenderer.set(payload));
+        registrar.playToClient(ShotPayload.TYPE, ShotPayload.STREAM_CODEC,
+                (payload, context) -> com.htdg9000.ironmod.client.BeamRenderer.shot(payload));
         registrar.playToClient(SuitUpPayload.TYPE, SuitUpPayload.STREAM_CODEC,
                 (payload, context) -> com.htdg9000.ironmod.client.SuitUpAnimation.start(payload.entityId()));
     }

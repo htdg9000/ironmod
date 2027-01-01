@@ -191,7 +191,9 @@ public final class ClientSmokeTest {
         photo(mc, "blaster_objeto_fuera", 30, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 45, 10));
         pause("mano vacia", 10, () -> onServer(player -> player.setItemInHand(InteractionHand.MAIN_HAND,
                 net.minecraft.world.item.ItemStack.EMPTY)));
-        pause("disparo", 30, () -> onServer(SuitManager::fire));
+        pause("apuntar", 20, () -> look(mc, CameraType.FIRST_PERSON, 0, 3));
+        photo(mc, "laser_disparo", 2, () -> onServer(SuitManager::fire));
+        pause("tras el disparo", 30, () -> { });
         pause("rayo del pecho", 100, () -> onServer(player -> {
             List<String> beam = new ArrayList<>(player.getData(com.htdg9000.ironmod.registry.ModContent.GEAR.get())
                     .suit().modules());

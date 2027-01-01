@@ -5,12 +5,13 @@ import com.htdg9000.ironmod.network.GearSyncPayload;
 import com.htdg9000.ironmod.suit.SuitData;
 import com.htdg9000.ironmod.suit.SuitModule;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.blockentity.BeaconRenderer;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.core.particles.ParticleTypes;
@@ -26,6 +27,7 @@ import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -373,18 +375,19 @@ final class SuitFlight {
         }
     }
 
-    /** Un chorro de luz bajo cada bota, mas largo cuanto mas rapido. */
+    /** Un chorro bajo cada bota: nucleo blanco que se afila, mas largo cuanto mas rapido. */
     static void render(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES || mc.level == null
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.level == null
                 || STATES.isEmpty()) {
             return;
         }
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        long time = mc.level.getGameTime();
+        float clock = mc.level.getGameTime() + partial;
         Vec3 camera = event.getCamera().getPosition();
-        PoseStack pose = event.getPoseStack();
+        Matrix4f pose = event.getPoseStack().last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        VertexConsumer buffer = buffers.getBuffer(RenderType.debugQuads());
         STATES.forEach((id, state) -> {
             GearSyncPayload gear = ClientGearState.get(id);
             if (!state.flying || gear == null || gear.stealth() || gear.suit().isEmpty()
@@ -394,23 +397,18 @@ final class SuitFlight {
             Quaternionf tilt = tilt(Mth.lerp(partial, state.tiltXO, state.tiltX),
                     Mth.lerp(partial, state.tiltZO, state.tiltZ));
             float power = Mth.lerp(partial, state.powerO, state.power);
-            int color = 0xFF000000 | gear.suit().get().color(3, 2);
-            float flicker = 1 + 0.12F * Mth.sin((time + partial) * 2.3F);
+            int color = gear.suit().get().has(SuitModule.MEGA_THRUSTER) ? 0x1E7CFF : 0xFF6A0A;
+            float flicker = 1 + 0.15F * Mth.sin(clock * 2.3F);
+            Vec3 down = new Vec3(tilt.transform(new Vector3f(0, -1, 0)));
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 from = player.getPosition(partial).add(body(player, tilt, side * 0.13F, 0.05F))
                         .subtract(camera);
-                pose.pushPose();
-                pose.translate(from.x, from.y, from.z);
-                pose.mulPose(tilt);
-                pose.mulPose(new Quaternionf().rotationX((float) Math.PI));
-                pose.scale(1, (0.25F + power * 1.1F) * flicker, 1);
-                pose.translate(-0.5, 0, -0.5);
-                BeaconRenderer.renderBeaconBeam(pose, buffers, BeaconRenderer.BEAM_LOCATION, partial, 1F, time,
-                        0, 1, color, 0.045F + power * 0.02F, 0.09F + power * 0.03F);
-                pose.popPose();
+                Vec3 to = from.add(down.scale((0.35 + power * 1.3) * flicker));
+                Laser.beam(buffer, pose, from, to, 0.11F + power * 0.04F, color, 0.95F, 1, 0.15F, clock);
+                Laser.flare(buffer, pose, from, 0.13F + power * 0.07F, color, 0.85F);
             }
         });
-        buffers.endBatch();
+        buffers.endBatch(RenderType.debugQuads());
     }
 
     /** Zumbido de los propulsores y viento; siguen al jugador y se apagan solos. */

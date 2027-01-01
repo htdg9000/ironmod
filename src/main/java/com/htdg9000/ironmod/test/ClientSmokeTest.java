@@ -184,6 +184,19 @@ public final class ClientSmokeTest {
         pause("vista por detras", 60, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
         pause("vista de frente", 60, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
         pause("disparo", 30, () -> onServer(SuitManager::fire));
+        pause("rayo del pecho", 100, () -> onServer(player -> {
+            List<String> beam = new ArrayList<>(player.getData(com.htdg9000.ironmod.registry.ModContent.GEAR.get())
+                    .suit().modules());
+            beam.set(SuitModule.CHEST_BEAM.slot().ordinal(), SuitModule.CHEST_BEAM.key());
+            SuitManager.updateWornSuit(player, SuitManager.gear(player).suit().withModules(beam));
+        }));
+        pause("disparar el rayo", 26, () -> {
+            look(mc, CameraType.THIRD_PERSON_BACK, 25, 5);
+            onServer(SuitManager::fireChestBeam);
+        });
+        pause("captura rayo", 5, () -> Screenshot.grab(mc.gameDirectory, "rayo.png",
+                mc.getMainRenderTarget(), message -> { }));
+        pause("fin del rayo", 50, () -> { });
         pause("sigilo", 40, () -> onServer(SuitManager::toggleStealth));
         pause("sin sigilo", 20, () -> onServer(SuitManager::toggleStealth));
         pause("primera persona", 40, () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
@@ -210,6 +223,7 @@ public final class ClientSmokeTest {
                 () -> mc.screen instanceof SuitStationScreen, 30, 600);
         photo(mc, "editor_modulos", 30, () -> { });
         photo(mc, "editor_personalizar", 20, () -> ((SuitStationScreen) mc.screen).showTab(1));
+        photo(mc, "editor_energia", 20, () -> ((SuitStationScreen) mc.screen).showEnergyHud());
         pause("cerrar portico", 10, () -> mc.player.closeContainer());
         photo(mc, "portico_frente", 60, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 0, 10));
         photo(mc, "portico_lado", 40, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 40, 20));
@@ -218,6 +232,10 @@ public final class ClientSmokeTest {
             BlockPos away = station.south(12);
             player.teleportTo(away.getX() + 0.5, away.getY(), away.getZ() + 0.5);
         }));
+        photo(mc, "editor_hud_juego", 30, () -> {
+            look(mc, CameraType.FIRST_PERSON, 0, 5);
+            mc.options.hideGui = false;
+        });
         photo(mc, "traje_frente", 50, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 0, 5));
         photo(mc, "traje_perfil", 30, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 55, 10));
         photo(mc, "traje_espalda", 30, () -> look(mc, CameraType.THIRD_PERSON_BACK, 0, 10));

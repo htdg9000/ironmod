@@ -254,6 +254,27 @@ public class IronModTests {
     }
 
     @GameTest(template = "empty")
+    public static void augmentsUseEnergy(GameTestHelper helper) {
+        FakePlayer player = player(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, caseWith(SuitModule.BLASTER, SuitModule.CHEST_BEAM));
+        helper.assertTrue(SuitManager.deploy(player, InteractionHand.MAIN_HAND), "no se desplego");
+        int full = SuitManager.gear(player).suit().energy();
+        SuitManager.fire(player);
+        int afterShot = SuitManager.gear(player).suit().energy();
+        helper.assertTrue(afterShot < full, "el blaster no gasta energia");
+
+        SuitManager.gear(player).setSuitUp(-1);
+        SuitManager.fireChestBeam(player);
+        for (int i = 0; i < 20; i++) {
+            SuitManager.tick(player);
+        }
+        helper.assertTrue(SuitManager.gear(player).suit().energy() < afterShot, "el rayo no gasta energia");
+        SuitManager.retract(player);
+        helper.assertTrue(SuitManager.gear(player).beam() < 0, "el rayo sigue");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void gearIsSaved(GameTestHelper helper) {
         FakePlayer player = player(helper);
         PlayerGear gear = SuitManager.gear(player);
@@ -276,7 +297,7 @@ public class IronModTests {
     public static void recipesLoad(GameTestHelper helper) {
         List<String> recipes = List.of("suit_case", "arc_bracelet", "repair_table",
                 "visor_module", "plating_module", "battery_module", "stealth_drone_module",
-                "blaster_module", "heavy_blaster_module", "thruster_module", "mega_thruster_module");
+                "blaster_module", "heavy_blaster_module", "chest_beam_module", "thruster_module", "mega_thruster_module");
         for (String name : recipes) {
             helper.assertTrue(helper.getLevel().getRecipeManager().byKey(IronMod.id(name)).isPresent(),
                     "falta la receta " + name);

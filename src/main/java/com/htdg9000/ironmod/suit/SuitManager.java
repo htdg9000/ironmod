@@ -1,5 +1,6 @@
 package com.htdg9000.ironmod.suit;
 
+import com.htdg9000.ironmod.network.BeamPayload;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import com.htdg9000.ironmod.network.SuitUpPayload;
 import com.htdg9000.ironmod.IronMod;
@@ -222,6 +223,7 @@ public final class SuitManager {
         }
         gear.setSuit(null);
         gear.setSuitUp(-1);
+        stopBeam(player, gear);
         hold(player, false);
         for (EquipmentSlot slot : ARMOR) {
             if (isPiece(player.getItemBySlot(slot))) {
@@ -269,6 +271,7 @@ public final class SuitManager {
         PlayerGear gear = gear(player);
         SuitData data = gear.suit();
         tickSequence(player, gear);
+        tickBeam(player, gear);
 
         if (data != null && !player.isSpectator() && player.isAlive()) {
             enforceSet(player, data);
@@ -492,9 +495,87 @@ public final class SuitManager {
         }
         gear.setNextShot(time + (heavy ? 24 : 8));
         breakStealth(player);
-        beam(player, 40, heavy ? 12F : 6F, heavy ? 1.2 : 0.3,
+        boolean left = gear.nextHandIsLeft();
+        player.swing(left ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, true);
+        beam(player, left ? -0.35 : 0.35, 40, heavy ? 12F : 6F, heavy ? 1.2 : 0.3,
                 heavy ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.END_ROD);
         sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 1.0F, heavy ? 0.6F : 1.5F);
+    }
+
+    // ------------------------------------------------------------------ rayo del pecho
+
+    public static void fireChestBeam(ServerPlayer player) {
+        PlayerGear gear = gear(player);
+        SuitData data = gear.suit();
+        if (data == null || !data.has(SuitModule.CHEST_BEAM)) {
+            message(player, "no_beam");
+            return;
+        }
+        if (player.isSpectator() || gear.beam() >= 0 || gear.suitUp() >= 0
+                || player.level().getGameTime() < gear.nextBeam()) {
+            return;
+        }
+        if (!player.isCreative() && data.energy() < ChestBeam.ENERGY_PER_TICK * 10) {
+            message(player, "no_energy");
+            return;
+        }
+        gear.setBeam(0);
+        breakStealth(player);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new BeamPayload(player.getId(), true));
+        sound(player, SoundEvents.BEACON_POWER_SELECT, 1.0F, 1.8F);
+    }
+
+    private static void tickBeam(ServerPlayer player, PlayerGear gear) {
+        int time = gear.beam();
+        if (time < 0) {
+            return;
+        }
+        SuitData data = gear.suit();
+        if (data == null || !data.has(SuitModule.CHEST_BEAM) || !player.isAlive() || time >= ChestBeam.END) {
+            stopBeam(player, gear);
+            return;
+        }
+        gear.setBeam(time + 1);
+        if (time < ChestBeam.CHARGE) {
+            return;
+        }
+        if (!player.isCreative()) {
+            if (data.energy() < ChestBeam.ENERGY_PER_TICK) {
+                message(player, "no_energy");
+                stopBeam(player, gear);
+                return;
+            }
+            gear.setSuit(data.withEnergy(data.energy() - ChestBeam.ENERGY_PER_TICK));
+        }
+        if (time == ChestBeam.CHARGE) {
+            sound(player, SoundEvents.WARDEN_SONIC_BOOM, 0.7F, 1.6F);
+        } else if (time % 10 == 0) {
+            sound(player, SoundEvents.BEACON_AMBIENT, 1.5F, 2.0F);
+        }
+        ServerLevel level = (ServerLevel) player.level();
+        Vec3 from = ChestBeam.origin(player, 1F);
+        Vec3 to = ChestBeam.end(player, 1F);
+        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, 4, 0.15, 0.15, 0.15, 0.1);
+        if ((time - ChestBeam.CHARGE) % 5 == 0) {
+            AABB area = new AABB(from, to).inflate(1.0);
+            for (LivingEntity target : level.getEntitiesOfClass(LivingEntity.class, area,
+                    other -> other != player && other.isAlive() && !other.isSpectator())) {
+                // Atraviesa: dana a todo lo que toque la linea
+                if (target.getBoundingBox().inflate(0.3).clip(from, to).isPresent()) {
+                    target.invulnerableTime = 0;
+                    target.hurt(level.damageSources().playerAttack(player), 5F);
+                }
+            }
+        }
+    }
+
+    private static void stopBeam(ServerPlayer player, PlayerGear gear) {
+        if (gear.beam() < 0) {
+            return;
+        }
+        gear.setBeam(-1);
+        gear.setNextBeam(player.level().getGameTime() + ChestBeam.COOLDOWN);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new BeamPayload(player.getId(), false));
     }
 
     public static void fireBracelet(ServerPlayer player, ItemStack bracelet) {
@@ -515,11 +596,11 @@ public final class SuitManager {
         }
         gear.setNextShot(time + 12);
         breakStealth(player);
-        beam(player, 24, 5F, 0.2, ParticleTypes.ELECTRIC_SPARK);
+        beam(player, 0.35, 24, 5F, 0.2, ParticleTypes.ELECTRIC_SPARK);
         sound(player, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.4F, 1.8F);
     }
 
-    private static void beam(ServerPlayer player, double range, float damage, double knockback,
+    private static void beam(ServerPlayer player, double side, double range, float damage, double knockback,
                              ParticleOptions particle) {
         ServerLevel level = (ServerLevel) player.level();
         Vec3 eye = player.getEyePosition();
@@ -543,7 +624,7 @@ public final class SuitManager {
         }
 
         Vec3 right = look.cross(new Vec3(0, 1, 0)).normalize();
-        Vec3 start = eye.add(look.scale(0.7)).add(right.scale(0.35)).add(0, -0.3, 0);
+        Vec3 start = eye.add(look.scale(0.7)).add(right.scale(side)).add(0, -0.3, 0);
         Vec3 line = end.subtract(start);
         int steps = Math.max(1, (int) (line.length() * 3));
         for (int i = 0; i <= steps; i++) {

@@ -28,8 +28,7 @@ public final class SuitHud {
             SuitData data = state.suit().get();
             y = line(graphics, Component.translatable("tooltip.ironmod.integrity",
                     data.integrity(), data.maxIntegrity()), y, 0xFFFFC9C9);
-            y = line(graphics, Component.translatable("tooltip.ironmod.energy",
-                    data.energy(), data.maxEnergy()), y, 0xFF9FE8FF);
+            energy(graphics, minecraft, data);
             if (data.has(SuitModule.VISOR)) {
                 double dx = player.getX() - player.xOld;
                 double dy = player.getY() - player.yOld;
@@ -44,6 +43,35 @@ public final class SuitHud {
         } else if (state.gauntlet() && state.artifact().is(ModItems.ARC_BRACELET.get())) {
             line(graphics, Component.translatable("tooltip.ironmod.energy",
                     ArcBraceletItem.charge(state.artifact()), ArcBraceletItem.MAX_CHARGE), y, 0xFF9FE8FF);
+        }
+    }
+
+    private static void energy(GuiGraphics graphics, Minecraft minecraft, SuitData data) {
+        float fill = HudSettings.clamp((float) data.energy() / data.maxEnergy(), 0, 1);
+        if (HudSettings.style == 0) {
+            int x = Math.round(HudSettings.x * (graphics.guiWidth() - HudSettings.width - 2)) + 1;
+            int y = Math.round(HudSettings.y * (graphics.guiHeight() - HudSettings.height - 2)) + 1;
+            bar(graphics, x, y, HudSettings.width, HudSettings.height, fill, true);
+            return;
+        }
+        // En horizontal: en la primera fila libre sobre la columna elegida
+        boolean health = HudSettings.style == 1;
+        int x = graphics.guiWidth() / 2 + (health ? -91 : 10);
+        int row = health ? minecraft.gui.leftHeight : minecraft.gui.rightHeight;
+        bar(graphics, x, graphics.guiHeight() - row + 3, 81, 5, fill, false);
+    }
+
+    static void bar(GuiGraphics graphics, int x, int y, int width, int height, float fill, boolean vertical) {
+        graphics.fill(x - 1, y - 1, x + width + 1, y + height + 1, 0xFF1A130B);
+        graphics.fill(x, y, x + width, y + height, 0xFF2B2621);
+        if (vertical) {
+            int level = Math.round(height * fill);
+            graphics.fill(x, y + height - level, x + width, y + height, 0xFFE8C46E);
+            graphics.fill(x, y + height - level, x + Math.max(1, width / 3), y + height, 0xFFFFE9B0);
+        } else {
+            int level = Math.round(width * fill);
+            graphics.fill(x, y, x + level, y + height, 0xFFE8C46E);
+            graphics.fill(x, y, x + level, y + Math.max(1, height / 3), 0xFFFFE9B0);
         }
     }
 

@@ -11,7 +11,8 @@ public enum SuitModule {
     BLASTER(ModuleSlot.ARMS),
     HEAVY_BLASTER(ModuleSlot.ARMS),
     THRUSTER(ModuleSlot.FEET),
-    MEGA_THRUSTER(ModuleSlot.FEET);
+    MEGA_THRUSTER(ModuleSlot.FEET),
+    CHEST_BEAM(ModuleSlot.CHEST);
 
     private final ModuleSlot slot;
 

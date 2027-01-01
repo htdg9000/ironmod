@@ -58,6 +58,7 @@ public final class SuitModels {
             GearSyncPayload state = ClientGearState.get(entity.getId());
             model.rightArm.getChild("blaster").visible =
                     SuitCaseItem.data(stack).hasBlaster() || (state != null && state.gauntlet());
+            model.leftArm.getChild("blaster").visible = SuitCaseItem.data(stack).hasBlaster();
         }
         return model;
     }

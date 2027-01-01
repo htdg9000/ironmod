@@ -61,9 +61,11 @@ final class SuitModelLayers {
                 .addBox(-3.5F, 4F, -2.5F, 5F, 4F, 5F, new CubeDeformation(0F, 0F, 0F)),
                 PartPose.offset(-5F, 2F, 0F));
         rightArm.addOrReplaceChild("blaster", CubeListBuilder.create()
+                .texOffs(66, 16).mirror(false)
+                .addBox(-2F, 9.6F, -1F, 2F, 1F, 2F, new CubeDeformation(0F, 0F, 0F))
                 .texOffs(34, 16).mirror(false)
                 .addBox(-4.4F, 6F, -1F, 2F, 4F, 2F, new CubeDeformation(0F, 0F, 0F)), PartPose.ZERO);
-        root.addOrReplaceChild("left_arm", CubeListBuilder.create()
+        PartDefinition leftArm = root.addOrReplaceChild("left_arm", CubeListBuilder.create()
                 .texOffs(56, 0).mirror()
                 .addBox(-1F, -2F, -2F, 4F, 12F, 4F, new CubeDeformation(0.3F, 0.3F, 0.3F))
                 .texOffs(0, 16).mirror()
@@ -71,6 +73,9 @@ final class SuitModelLayers {
                 .texOffs(88, 0).mirror()
                 .addBox(-1.5F, 4F, -2.5F, 5F, 4F, 5F, new CubeDeformation(0F, 0F, 0F)),
                 PartPose.offset(5F, 2F, 0F));
+        leftArm.addOrReplaceChild("blaster", CubeListBuilder.create()
+                .texOffs(66, 16).mirror()
+                .addBox(0F, 9.6F, -1F, 2F, 1F, 2F, new CubeDeformation(0F, 0F, 0F)), PartPose.ZERO);
         root.addOrReplaceChild("right_leg", CubeListBuilder.create(),
                 PartPose.offset(-1.9F, 12F, 0F));
         root.addOrReplaceChild("left_leg", CubeListBuilder.create(),

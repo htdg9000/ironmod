@@ -40,7 +40,7 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     private static final String[] TAB_KEYS = {"modules", "customize"};
     /** El objeto que se dibuja atenuado en cada hueco vacio. */
     private static final SuitModule[] HINTS = {SuitModule.VISOR, SuitModule.PLATING,
-            SuitModule.STEALTH_DRONE, SuitModule.BLASTER, SuitModule.THRUSTER};
+            SuitModule.STEALTH_DRONE, SuitModule.BLASTER, SuitModule.THRUSTER, null, null};
 
     private static final int[] PALETTE = {
             0xF9C552, 0xB98F45, 0xC46A45, 0x7A5230,
@@ -67,7 +67,16 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     private static final int PANEL = 0xE61D1916;
     private static ResourceLocation wheel;
 
+    private static final String[] STYLE_KEYS = {"vertical", "health", "food"};
+    /** Pantalla en miniatura donde se coloca la barra. */
+    private static final int MINI_X = 80;
+    private static final int MINI_Y = 48;
+    private static final int MINI_W = 160;
+    private static final int MINI_H = 90;
+
     private int tab = 0;
+    /** Dentro de personalizar: ajustes del indicador de energia en vez de los colores. */
+    private boolean energyHud;
     private int piece = -1;
     private int zone = 0;
     private ArmorStand preview;
@@ -96,6 +105,7 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     /** 0 = modulos, 1 = personalizar. */
     public void showTab(int next) {
         tab = next;
+        energyHud = false;
         menu.showSlots(tab == 0);
         dragging = 0;
         seen = -1;
@@ -176,6 +186,92 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
         return wheel;
     }
 
+    public void showEnergyHud() {
+        showTab(1);
+        energyHud = true;
+    }
+
+    private boolean clickHud(double mouseX, double mouseY) {
+        for (int i = 0; i < STYLE_KEYS.length; i++) {
+            if (inside(mouseX, mouseY, leftPos + 12 + i * 100, topPos + 24, 96, 16)) {
+                HudSettings.style = i;
+                return saveHud();
+            }
+        }
+        if (HudSettings.style == 0) {
+            if (inside(mouseX, mouseY, leftPos + MINI_X, topPos + MINI_Y, MINI_W, MINI_H)) {
+                dragging = 3;
+                placeBar(mouseX, mouseY);
+                playClick();
+                return true;
+            }
+            for (int row = 0; row < 2; row++) {
+                for (int sign = -1; sign <= 1; sign += 2) {
+                    if (inside(mouseX, mouseY, leftPos + 160 + sign * 40 - 9, topPos + 152 + row * 22, 18, 16)) {
+                        if (row == 0) {
+                            HudSettings.height = (int) HudSettings.clamp(HudSettings.height + sign * 10, 20, 150);
+                        } else {
+                            HudSettings.width = (int) HudSettings.clamp(HudSettings.width + sign, 3, 16);
+                        }
+                        return saveHud();
+                    }
+                }
+            }
+        }
+        if (inside(mouseX, mouseY, leftPos + 120, topPos + 206, 80, 18)) {
+            energyHud = false;
+            seen = -1;
+            playClick();
+            return true;
+        }
+        return false;
+    }
+
+    private boolean saveHud() {
+        HudSettings.save();
+        playClick();
+        return true;
+    }
+
+    private void placeBar(double mouseX, double mouseY) {
+        HudSettings.x = HudSettings.clamp((float) ((mouseX - leftPos - MINI_X) / MINI_W), 0, 1);
+        HudSettings.y = HudSettings.clamp((float) ((mouseY - topPos - MINI_Y) / MINI_H), 0, 1);
+    }
+
+    private void renderEnergyHud(GuiGraphics graphics, int mouseX, int mouseY) {
+        for (int i = 0; i < STYLE_KEYS.length; i++) {
+            option(graphics, Component.translatable("gui.ironmod.hud." + STYLE_KEYS[i]),
+                    leftPos + 12 + i * 100, topPos + 24, 96, 16, HudSettings.style == i, mouseX, mouseY);
+        }
+        int x = leftPos + MINI_X;
+        int y = topPos + MINI_Y;
+        panel(graphics, x - 4, y - 4, MINI_W + 8, MINI_H + 8);
+        // Referencias: barra rapida, corazones y comida
+        graphics.fill(x + 50, y + MINI_H - 7, x + 110, y + MINI_H - 1, 0xFF55504A);
+        graphics.fill(x + 50, y + MINI_H - 12, x + 78, y + MINI_H - 9, 0xFFD9534F);
+        graphics.fill(x + 82, y + MINI_H - 12, x + 110, y + MINI_H - 9, 0xFFB07A3C);
+        if (HudSettings.style == 0) {
+            // A escala de un tercio, aproximadamente
+            int barWidth = Math.max(2, HudSettings.width / 2);
+            int barHeight = Math.max(6, HudSettings.height / 3);
+            SuitHud.bar(graphics, x + Math.round(HudSettings.x * (MINI_W - barWidth - 2)) + 1,
+                    y + Math.round(HudSettings.y * (MINI_H - barHeight - 2)) + 1, barWidth, barHeight, 0.75F, true);
+            for (int row = 0; row < 2; row++) {
+                int rowY = topPos + 152 + row * 22;
+                Component text = Component.translatable(row == 0 ? "gui.ironmod.hud.height" : "gui.ironmod.hud.width",
+                        row == 0 ? HudSettings.height : HudSettings.width);
+                graphics.drawString(font, text, leftPos + 160 - font.width(text) / 2, rowY + 4, TEXT, true);
+                option(graphics, Component.literal("-"), leftPos + 111, rowY, 18, 16, false, mouseX, mouseY);
+                option(graphics, Component.literal("+"), leftPos + 191, rowY, 18, 16, false, mouseX, mouseY);
+            }
+        } else {
+            int barX = HudSettings.style == 1 ? x + 50 : x + 82;
+            SuitHud.bar(graphics, barX, y + MINI_H - 16, 28, 2, 0.75F, false);
+        }
+        option(graphics, Component.translatable("gui.ironmod.hud.back"), leftPos + 120, topPos + 206, 80, 18,
+                false, mouseX, mouseY);
+    }
+
     // ------------------------------------------------------------------ zonas pulsables
 
     private int tabX(int index) {
@@ -195,8 +291,16 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
                 return true;
             }
         }
+        if (tab == 1 && energyHud) {
+            return clickHud(mouseX, mouseY) || super.mouseClicked(mouseX, mouseY, button);
+        }
         if (tab == 1) {
             flush();
+            if (inside(mouseX, mouseY, leftPos + 216, topPos + 114, 80, 16)) {
+                energyHud = true;
+                playClick();
+                return true;
+            }
             for (int i = 0; i < PIECE_KEYS.length; i++) {
                 if (inside(mouseX, mouseY, leftPos + 24, topPos + 30 + i * 18, 80, 14)) {
                     piece = i - 1;
@@ -257,6 +361,10 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (dragging == 3) {
+            placeBar(mouseX, mouseY);
+            return true;
+        }
         if (dragging != 0) {
             pick(mouseX, mouseY);
             return true;
@@ -266,6 +374,9 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (dragging == 3) {
+            HudSettings.save();
+        }
         if (dragging != 0) {
             dragging = 0;
             flush();
@@ -356,6 +467,10 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
             option(graphics, Component.translatable("gui.ironmod.tab." + TAB_KEYS[i]),
                     tabX(i), topPos + 1, 86, 16, tab == i, mouseX, mouseY);
         }
+        if (tab == 1 && energyHud) {
+            renderEnergyHud(graphics, mouseX, mouseY);
+            return;
+        }
         renderPedestal(graphics);
         renderPreview(graphics, mouseX, mouseY);
         renderBars(graphics);
@@ -396,7 +511,7 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
             graphics.fill(textX - 3, y - 13, textX + font.width(label) + 3, y - 3, PANEL);
             graphics.drawString(font, label, textX, y - 12, menuSlot.hasItem() ? ACCENT : TEXT, false);
             box(graphics, x - 2, y - 2, 20, 20, menuSlot.hasItem());
-            if (!menuSlot.hasItem()) {
+            if (!menuSlot.hasItem() && HINTS[i] != null) {
                 graphics.renderFakeItem(new ItemStack(ModItems.MODULES.get(HINTS[i]).get()), x, y);
                 graphics.pose().pushPose();
                 graphics.pose().translate(0, 0, 200);
@@ -419,6 +534,9 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
                     leftPos + 24, topPos + 30 + i * 18, 80, 16, piece == i - 1, mouseX, mouseY);
         }
         panel(graphics, leftPos + 212, topPos + 42, 88, 64);
+        panel(graphics, leftPos + 212, topPos + 110, 88, 24);
+        option(graphics, Component.translatable("gui.ironmod.hud"), leftPos + 216, topPos + 114, 80, 16,
+                false, mouseX, mouseY);
         SuitData data = menu.hasCase() ? SuitCaseItem.data(menu.caseStack()) : null;
         for (int i = 0; i < ZONE_KEYS.length; i++) {
             int y = topPos + 48 + i * 18;

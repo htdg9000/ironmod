@@ -141,7 +141,13 @@ def module_textures():
             d.polygon([(x + 1, 3), (x + 3, 3), (x + 4, 9), (x, 9)], fill=STEEL, outline=STEEL_DARK)
             d.polygon([(x, 10), (x + 4, 10), (x + 2, 14)], fill=CYAN)
 
+    def chest_beam(d):
+        d.ellipse([3, 4, 12, 13], fill=STEEL, outline=STEEL_DARK)
+        d.ellipse([5, 6, 10, 11], fill=CYAN)
+        d.rectangle([7, 8, 8, 9], fill=(255, 255, 255, 255))
+
     drawings = {
+        "chest_beam": chest_beam,
         "visor": visor, "plating": plating, "battery": battery, "stealth_drone": drone,
         "blaster": blaster, "heavy_blaster": heavy, "thruster": thruster, "mega_thruster": mega,
     }
@@ -300,6 +306,7 @@ def data():
     shaped("blaster_module", ["II ", "IPE", "II "], {"I": iron, "P": mechanism, "E": tube})
     shaped("heavy_blaster_module", ["BEB", "BXB", "BEB"],
            {"B": brass, "E": tube, "X": "ironmod:blaster_module"})
+    shaped("chest_beam_module", ["BEB", "EPE", "BEB"], {"B": brass, "E": tube, "P": mechanism})
     shaped("thruster_module", ["BEB", "BRB", " F "],
            {"B": brass, "E": tube, "R": propeller, "F": "minecraft:blaze_powder"})
     shaped("mega_thruster_module", ["BPB", "BXB", "F F"],
@@ -332,6 +339,21 @@ LANG = {
     "gui.ironmod.tab.modules": ("Modules", "Módulos"),
     "gui.ironmod.tab.customize": ("Customize", "Personalizar"),
     "gui.ironmod.module.head": ("Head", "Cabeza"),
+    "gui.ironmod.module.shoulders": ("Shoulders", "Hombros"),
+    "gui.ironmod.module.legs": ("Legs", "Piernas"),
+    "gui.ironmod.slot.shoulders": ("Shoulder augment", "Mejora de hombros"),
+    "gui.ironmod.slot.legs": ("Leg augment", "Mejora de piernas"),
+    "gui.ironmod.hud": ("Energy HUD", "Energía"),
+    "gui.ironmod.hud.vertical": ("Vertical bar", "Barra vertical"),
+    "gui.ironmod.hud.health": ("Over hearts", "Sobre corazones"),
+    "gui.ironmod.hud.food": ("Over food", "Sobre comida"),
+    "gui.ironmod.hud.height": ("Height %s", "Alto %s"),
+    "gui.ironmod.hud.width": ("Width %s", "Ancho %s"),
+    "gui.ironmod.hud.back": ("Back", "Volver"),
+    "key.ironmod.beam": ("Fire chest beam", "Disparar el rayo del pecho"),
+    "message.ironmod.no_beam": ("Your suit has no chest beam", "Tu traje no lleva rayo de pecho"),
+    "tooltip.ironmod.module.chest_beam": ("Press Z: long beam that drains a lot of energy",
+        "Pulsa Z: rayo largo que gasta mucha energía"),
     "gui.ironmod.module.chest": ("Chest", "Pecho"),
     "gui.ironmod.module.back": ("Back", "Espalda"),
     "gui.ironmod.module.arms": ("Arms", "Brazos"),
@@ -347,8 +369,9 @@ LANG = {
     "item.ironmod.plating_module": ("Plating Module", "Módulo de blindaje"),
     "item.ironmod.battery_module": ("Battery Module", "Módulo de batería"),
     "item.ironmod.stealth_drone_module": ("Stealth Drone", "Dron de sigilo"),
-    "item.ironmod.blaster_module": ("Blaster Module", "Módulo de blaster"),
-    "item.ironmod.heavy_blaster_module": ("Heavy Blaster Module", "Módulo de blaster pesado"),
+    "item.ironmod.blaster_module": ("Hand Blasters", "Blasters de mano"),
+    "item.ironmod.chest_beam_module": ("Chest Beam", "Rayo del pecho"),
+    "item.ironmod.heavy_blaster_module": ("Heavy Hand Blasters", "Blasters de mano pesados"),
     "item.ironmod.thruster_module": ("Thruster Module", "Módulo de propulsor"),
     "item.ironmod.mega_thruster_module": ("Mega Thruster Module", "Módulo de megapropulsor"),
     "key.categories.ironmod": ("Iron Mod", "Iron Mod"),
@@ -390,7 +413,7 @@ LANG = {
     "tooltip.ironmod.module.plating": ("+250 integrity", "+250 de resistencia"),
     "tooltip.ironmod.module.battery": ("Double energy", "El doble de energía"),
     "tooltip.ironmod.module.stealth_drone": ("Press V to vanish", "Pulsa V para desaparecer"),
-    "tooltip.ironmod.module.blaster": ("Press R to fire", "Pulsa R para disparar"),
+    "tooltip.ironmod.module.blaster": ("Press R to fire from your palms", "Pulsa R para disparar con las manos"),
     "tooltip.ironmod.module.heavy_blaster": ("Slower, much stronger shot", "Disparo más lento y mucho más fuerte"),
     "tooltip.ironmod.module.thruster": ("Flight (double jump)", "Vuelo (doble salto)"),
     "tooltip.ironmod.module.mega_thruster": ("Flight, sprint to boost", "Vuelo, corre para acelerar"),

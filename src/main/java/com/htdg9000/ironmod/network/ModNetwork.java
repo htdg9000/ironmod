@@ -18,6 +18,8 @@ public final class ModNetwork {
         registrar.playToServer(ColorPayload.TYPE, ColorPayload.STREAM_CODEC, ModNetwork::onColor);
         registrar.playToClient(GearSyncPayload.TYPE, GearSyncPayload.STREAM_CODEC,
                 (payload, context) -> ClientGearState.update(payload));
+        registrar.playToClient(BeamPayload.TYPE, BeamPayload.STREAM_CODEC,
+                (payload, context) -> com.htdg9000.ironmod.client.BeamRenderer.set(payload));
         registrar.playToClient(SuitUpPayload.TYPE, SuitUpPayload.STREAM_CODEC,
                 (payload, context) -> com.htdg9000.ironmod.client.SuitUpAnimation.start(payload.entityId()));
     }
@@ -29,6 +31,7 @@ public final class ModNetwork {
         switch (payload.action()) {
             case ACTIVATE -> SuitManager.activate(player);
             case FIRE -> SuitManager.fire(player);
+            case BEAM -> SuitManager.fireChestBeam(player);
             case STEALTH -> SuitManager.toggleStealth(player);
             case OPEN_GEAR -> {
                 if (player.isAlive() && !player.isSpectator()) {

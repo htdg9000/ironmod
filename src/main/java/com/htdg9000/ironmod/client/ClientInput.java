@@ -27,6 +27,7 @@ public final class ClientInput {
     private static final KeyMapping FIRE = key("fire", GLFW.GLFW_KEY_R);
     private static final KeyMapping STEALTH = key("stealth", GLFW.GLFW_KEY_V);
     private static final KeyMapping GEAR = key("gear", GLFW.GLFW_KEY_J);
+    private static final KeyMapping BEAM = key("beam", GLFW.GLFW_KEY_Z);
 
     private static Button inventoryButton;
 
@@ -39,6 +40,7 @@ public final class ClientInput {
         event.register(FIRE);
         event.register(STEALTH);
         event.register(GEAR);
+        event.register(BEAM);
     }
 
     public static void tick(ClientTickEvent.Post event) {
@@ -54,6 +56,9 @@ public final class ClientInput {
         }
         while (STEALTH.consumeClick()) {
             send(ActionPayload.Action.STEALTH);
+        }
+        while (BEAM.consumeClick()) {
+            send(ActionPayload.Action.BEAM);
         }
         while (GEAR.consumeClick()) {
             send(ActionPayload.Action.OPEN_GEAR);

@@ -23,6 +23,10 @@ public class PlayerGear implements INBTSerializable<CompoundTag> {
     private long nextShot;
     /** Ticks de la secuencia de puesta del traje; -1 si no esta en marcha. No se guarda. */
     private int suitUp = -1;
+    /** Ticks del rayo del pecho en marcha; -1 si no dispara. No se guarda. */
+    private int beam = -1;
+    private long nextBeam;
+    private boolean leftHand;
 
     public ItemStack artifact() {
         return artifact;
@@ -92,6 +96,28 @@ public class PlayerGear implements INBTSerializable<CompoundTag> {
 
     public void setSuitUp(int ticks) {
         suitUp = ticks;
+    }
+
+    public int beam() {
+        return beam;
+    }
+
+    public void setBeam(int ticks) {
+        beam = ticks;
+    }
+
+    public long nextBeam() {
+        return nextBeam;
+    }
+
+    public void setNextBeam(long time) {
+        nextBeam = time;
+    }
+
+    /** Alterna la mano que dispara; devuelve true si toca la izquierda. */
+    public boolean nextHandIsLeft() {
+        leftHand = !leftHand;
+        return leftHand;
     }
 
     public long nextShot() {

@@ -1,5 +1,6 @@
 package com.htdg9000.ironmod.client;
 
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import com.htdg9000.ironmod.suit.SuitSequence;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
@@ -79,6 +80,7 @@ public class IronModClient {
                 event.setNewFovModifier(1.0F);
             }
         });
+        NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, BeamRenderer::render);
         // Con el editor abierto, ni el HUD ni la mano deben asomar detrás de la interfaz.
         NeoForge.EVENT_BUS.addListener(RenderGuiEvent.Pre.class, event -> {
             if (Minecraft.getInstance().screen instanceof SuitStationScreen) {

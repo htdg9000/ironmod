@@ -18,8 +18,9 @@ public class SuitStationMenu extends AbstractContainerMenu {
     public static final int CASE_Y = 132;
     public static final int INVENTORY_X = 80;
     public static final int INVENTORY_Y = 156;
-    /** Posicion de cada hueco de modulo, a los lados de la armadura: cabeza, pecho, espalda, brazos, pies. */
-    public static final int[][] MODULE_POSITIONS = {{92, 36}, {92, 74}, {92, 112}, {212, 52}, {212, 102}};
+    /** Posicion de cada hueco de modulo, a los lados de la armadura: cabeza, pecho, espalda, brazos, pies, hombros, piernas. */
+    public static final int[][] MODULE_POSITIONS = {
+            {92, 26}, {92, 88}, {212, 40}, {92, 119}, {212, 112}, {92, 57}, {212, 76}};
 
     /** Solo en el cliente: la pestana de personalizar esconde modulos e inventario. */
     private boolean slotsShown = true;

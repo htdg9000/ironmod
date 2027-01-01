@@ -9,7 +9,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 /** Tecla o boton pulsado por el jugador. */
 public record ActionPayload(Action action) implements CustomPacketPayload {
     public enum Action {
-        ACTIVATE, FIRE, STEALTH, OPEN_GEAR
+        ACTIVATE, FIRE, STEALTH, OPEN_GEAR, BEAM
     }
 
     public static final Type<ActionPayload> TYPE = new Type<>(IronMod.id("action"));

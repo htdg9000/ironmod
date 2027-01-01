@@ -129,6 +129,8 @@ def pieces():
         Box("body", (-2, 2, -3.1), (4, 4, 1), g(".hh. hWWh hWWh .hh."), rows(1, "hhhh"), top=["hhhh"],
             inflate=(0.05, 0.05, 0.05)),
         *right_arm, *[mirrored(box) for box in right_arm],
+        # emisores en las palmas
+        *pair(Box("right_arm", (-2, 9.6, -1), (2, 1, 2), ["WW"], ["WW"], top=["WW", "WW"], child="blaster")),
         Box("right_arm", (-4.4, 6, -1), (2, 4, 2), g("GG hh GG kk"), g("GG hh GG gg"),
             child="blaster"),
     ]

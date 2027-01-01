@@ -59,7 +59,8 @@ public class IronModTests {
     }
 
     private static ItemStack caseWith(SuitModule... modules) {
-        String[] ids = {"", "", "", "", ""};
+        String[] ids = new String[com.htdg9000.ironmod.suit.ModuleSlot.values().length];
+        java.util.Arrays.fill(ids, "");
         for (SuitModule module : modules) {
             ids[module.slot().ordinal()] = module.key();
         }

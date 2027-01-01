@@ -269,9 +269,10 @@ public final class SuitManager {
 
     public static void tick(ServerPlayer player) {
         PlayerGear gear = gear(player);
-        SuitData data = gear.suit();
         tickSequence(player, gear);
         tickBeam(player, gear);
+        // Se lee despues del rayo para no pisar la energia que acaba de gastar
+        SuitData data = gear.suit();
 
         if (data != null && !player.isSpectator() && player.isAlive()) {
             enforceSet(player, data);

@@ -222,9 +222,9 @@ public class IronModTests {
     }
 
     @GameTest(template = "empty")
-    public static void thrusterGivesFlight(GameTestHelper helper) {
+    public static void suitFlies(GameTestHelper helper) {
         FakePlayer player = player(helper);
-        player.setItemInHand(InteractionHand.MAIN_HAND, caseWith(SuitModule.THRUSTER));
+        player.setItemInHand(InteractionHand.MAIN_HAND, caseWith());
         SuitManager.deploy(player, InteractionHand.MAIN_HAND);
         SuitManager.tick(player);
         helper.assertTrue(player.getAttributeValue(NeoForgeMod.CREATIVE_FLIGHT) > 0, "sin vuelo");

@@ -231,6 +231,7 @@ public final class SuitManager {
             }
         }
         setFlight(player, false);
+        setFlyingSpeed(player, FLYING_SPEED);
         gear.setStealth(false);
         removeSuitEffect(player, MobEffects.INVISIBILITY);
         removeSuitEffect(player, MobEffects.NIGHT_VISION);
@@ -375,11 +376,13 @@ public final class SuitManager {
         SuitData next = data;
         boolean creative = player.isCreative();
 
-        boolean thruster = data.hasThruster();
-        setFlight(player, thruster && data.energy() > 0);
-        if (thruster && player.getAbilities().flying) {
+        // El traje vuela de serie; los propulsores solo lo hacen mas rapido
+        setFlight(player, data.energy() > 0);
+        setFlyingSpeed(player, data.has(SuitModule.MEGA_THRUSTER) ? 0.1F
+                : data.has(SuitModule.THRUSTER) ? 0.075F : FLYING_SPEED);
+        if (player.getAbilities().flying) {
             if (!creative) {
-                next = next.withEnergy(next.energy() - (data.has(SuitModule.MEGA_THRUSTER) ? 2 : 1));
+                next = next.withEnergy(Math.max(0, next.energy() - (data.hasThruster() ? 2 : 1)));
                 if (next.energy() <= 0) {
                     setFlight(player, false);
                     player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 120, 0, false, false));
@@ -411,6 +414,16 @@ public final class SuitManager {
             player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 400, 0, true, false, false));
         }
         gear.setSuit(next);
+    }
+
+    /** Velocidad de vuelo de siempre, la del modo creativo. */
+    private static final float FLYING_SPEED = 0.05F;
+
+    private static void setFlyingSpeed(ServerPlayer player, float speed) {
+        if (player.getAbilities().getFlyingSpeed() != speed) {
+            player.getAbilities().setFlyingSpeed(speed);
+            player.onUpdateAbilities();
+        }
     }
 
     private static void setFlight(ServerPlayer player, boolean enabled) {

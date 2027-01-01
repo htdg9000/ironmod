@@ -38,7 +38,7 @@ public final class SuitEvents {
         bus.addListener(LivingFallEvent.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
                 SuitData data = SuitManager.gear(player).suit();
-                if (data != null && data.hasThruster() && data.energy() > 0) {
+                if (data != null && data.energy() > 0) {
                     event.setCanceled(true);
                 }
             }

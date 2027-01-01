@@ -27,7 +27,8 @@ public final class BeamRenderer {
     private static final int[] SHOT_COLORS = {0xFF1E14, 0x1E7CFF, 0x14D8FF, 0x1E90FF};
     private static final double[] SHOT_RANGES = {40, 40, 24, 24};
     private static final int SHOT_TICKS = 7;
-    private static final double BOLT_SPEED = 5;
+    private static final double BOLT_SPEED = 2.2;
+    private static final int SHOT_LIFE = 17;
     private static final int IMPACT_TICKS = 11;
 
     private record Shot(ShotPayload data, long start) {
@@ -102,7 +103,7 @@ public final class BeamRenderer {
         float partial = event.getPartialTick().getGameTimeDeltaPartialTick(false);
         long time = mc.level.getGameTime();
         FIRING.values().removeIf(start -> time - start > ChestBeam.END + 5 || time < start);
-        SHOTS.removeIf(shot -> time - shot.start() >= IMPACT_TICKS || time < shot.start());
+        SHOTS.removeIf(shot -> time - shot.start() >= SHOT_LIFE || time < shot.start());
         Vec3 camera = event.getCamera().getPosition();
         Matrix4f pose = event.getPoseStack().last().pose();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
@@ -201,12 +202,12 @@ public final class BeamRenderer {
     private static void bolt(VertexConsumer buffer, Matrix4f pose, Vec3 from, Vec3 to, Vec3 direction, int color,
                              float life, boolean hit, long seed) {
         double distance = from.distanceTo(to);
-        double head = Math.min(distance, 0.9 + life * BOLT_SPEED);
-        double tail = Math.max(0, life * BOLT_SPEED - 0.7);
+        double head = Math.min(distance, 1.6 + life * BOLT_SPEED);
+        double tail = Math.max(0, life * BOLT_SPEED - 0.4);
         if (tail < head) {
             Vec3 tip = from.add(direction.scale(head));
-            Laser.beam(buffer, pose, from.add(direction.scale(tail)), tip, 0.11F, color, 1, 0.25F, 1);
-            Laser.flare(buffer, pose, tip, 0.15F, color, 0.9F);
+            Laser.beam(buffer, pose, from.add(direction.scale(tail)), tip, 0.14F, color, 1, 0.25F, 1);
+            Laser.flare(buffer, pose, tip, 0.22F, color, 0.9F);
         }
         if (life < 3) {
             Laser.flare(buffer, pose, from, 0.22F * (1 - life / 3), color, 1 - life / 3);

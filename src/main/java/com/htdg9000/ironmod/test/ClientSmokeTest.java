@@ -201,7 +201,7 @@ public final class ClientSmokeTest {
             arms[0] = modules.set(SuitModule.BLASTER.slot().ordinal(), "");
             SuitManager.updateWornSuit(player, SuitManager.gear(player).suit().withModules(modules));
         }));
-        photo(mc, "laser_base", 3, () -> onServer(SuitManager::fire));
+        photo(mc, "laser_base", 2, () -> onServer(SuitManager::fire));
         pause("devolver blaster", 20, () -> onServer(player -> {
             List<String> modules = new ArrayList<>(SuitManager.gear(player).suit().modules());
             modules.set(SuitModule.BLASTER.slot().ordinal(), arms[0]);

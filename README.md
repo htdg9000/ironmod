@@ -1,7 +1,7 @@
 # ironmod
 
 Addon de [Create](https://modrinth.com/mod/create) con trajes mecánicos modulares.
-Versión 0.19.0: el traje de maletín y la pulsera de rayos.
+Versión 0.19.1: el traje de maletín y la pulsera de rayos.
 
 ## Requisitos
 

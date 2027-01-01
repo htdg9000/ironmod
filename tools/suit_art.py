@@ -362,31 +362,69 @@ def case_boxes():
 
 
 def open_boxes():
-    """El maletin abierto en el suelo: bandeja con el hueco de las botas y las placas a los lados."""
-    def tray():
-        grid = [["G"] * 16 for _ in range(16)]
-        for y in range(1, 15):
-            for x in range(1, 15):
-                grid[y][x] = "h"
-        for x0 in (4, 9):  # donde se pisan las botas
-            for y in range(5, 12):
-                for x in range(x0, x0 + 3):
-                    grid[y][x] = "g" if x in (x0, x0 + 2) or y in (5, 11) else "k"
-        return ["".join(row) for row in grid]
+    """El maletin abierto en el suelo: bandeja honda, tapa levantada y piezas plegadas."""
+    boxes = []
 
-    def plates(width, depth):
-        return ["B" * width] + [("b" * width, "d" * width)[i % 4 == 3] for i in range(depth - 2)] + ["B" * width]
+    def add(x, y, z, w, h, d, front=None, side=None, top=None, key="b", inflate=0.0):
+        """Caja en coordenadas de bloque (x, z de 0 a 16; y desde el suelo). La z alta es el fondo."""
+        def panel(width, height):
+            # canto claro arriba y oscuro abajo, para que cada placa se lea suelta
+            light, mid, dark = {"b": "Bbd", "g": "Ggh", "h": "ghh"}[key]
+            return [light * width] + [mid * width] * (height - 2) + ([dark * width] if height > 1 else [])
 
-    boxes = [((-8, 9.2, -8), (16, 1, 16), rows(16, "b"), rows(16, "b"), tray(), 0.0)]
-    for x in (-8, 5):
-        boxes.append(((x, 7.2, -7), (3, 2, 14), rows(3, "Bd"), rows(14, "Bd"), plates(3, 14), 0.0))
-    boxes.append(((-2, 8.2, 5), (4, 1, 3), ["hhhh"], ["hhh"], g("hWWh hWWh hhhh"), 0.0))
+        boxes.append(((8 - x - w, 10.2 - h - y, z - 8), (w, h, d), front or panel(w, h),
+                      side or panel(d, h), top or panel(w, d), inflate))
+
+    # bandeja y suelo interior con el hueco de las botas
+    floor = [["h"] * 16 for _ in range(16)]
+    for i in range(16):
+        floor[0][i] = floor[15][i] = floor[i][0] = floor[i][15] = "G"
+    for x0 in (4, 9):
+        for row in range(4, 12):
+            for col in range(x0, x0 + 3):
+                floor[row][col] = "g" if col in (x0, x0 + 2) or row in (4, 11) else "k"
+    add(0, 0, 0, 16, 2, 16, top=["".join(row) for row in floor])
+
+    for x, mirror in ((0, False), (13, True)):
+        add(x, 2, 1, 3, 2, 13)                                   # pared
+        add(x, 4, 7, 3, 2, 6)                                    # guantelete plegado
+        add(x, 6, 9, 3, 1, 3, key="g")                           # nudillos
+        add(x, 4, 2, 3, 1, 4, key="g")                           # hombrera
+        add(x, 5, 3, 3, 1, 2)
+        add(0 if not mirror else 14, 2, 0, 2, 3, 2, key="g")     # esquinera delantera
+        add(3 if not mirror else 12, 2, 4, 1, 2, 8, key="g")     # sujecion de la bota
+        add(4 if not mirror else 9, 2, 12, 3, 3, 1)              # talonera
+        add(1 if not mirror else 14, 4, 13, 1, 7, 1, key="g")    # piston de la tapa
+
+    add(4, 2, 0, 8, 1, 2, key="g")                               # labio delantero
+    add(5, 2, 13, 6, 2, 1, key="h")                              # bisagra
+
+    # tapa levantada: forro por dentro y carcasa por fuera
+    lining = [["h"] * 14 for _ in range(11)]
+    for i in range(14):
+        lining[0][i] = "B"
+        lining[10][i] = "d"
+    for j in range(1, 10):
+        lining[j][0] = lining[j][13] = "b"
+        lining[j][2] = lining[j][11] = "g"
+    add(1, 2, 14, 14, 11, 1, front=["".join(row) for row in lining])
+    add(1, 2, 15, 14, 11, 1)
+    for x in (0, 14):
+        add(x, 11, 13, 2, 3, 3, key="g")                         # esquineras de la tapa
+    add(5, 13, 14, 1, 2, 1, key="g")                             # asa
+    add(10, 13, 14, 1, 2, 1, key="g")
+    add(5, 15, 14, 6, 1, 1, key="g")
+
+    # la mascara guardada en la tapa y el nucleo del pecho encima
+    add(5, 4, 13, 6, 5, 1, front=g("GGGGGG kkkkkk GGkkGG gGhhGg gggggg"), side=g("G g g g h"), key="g")
+    add(6, 9, 13, 4, 4, 1, front=g(".hh. hWWh hWWh .hh."), side=rows(1, "hhhh"), top=["hhhh"])
     return boxes
 
 
 def write_case(assets, boxes=None, name="suit_case"):
     """Modelo de bloque e item del maletin, con una textura por zona de color."""
-    size = 64
+    size = 64 if boxes is None else 128  # el abierto tiene muchas mas caras
+    texel = size / 16
     images = {zone: Image.new("RGBA", (size, size), (0, 0, 0, 0)) for zone in "PSLBHD"}
     places, cursor = {}, [0, 0, 0]  # x, y, alto del estante
 
@@ -408,7 +446,7 @@ def write_case(assets, boxes=None, name="suit_case"):
                         color = value if zone == "B" else (value, value, value)
                         images[zone].putpixel((x + i, y + j), (*color, 255))
             zones = {zone for row in face.zone for zone in row if zone is not None}
-            places[key] = ([x / 4, y / 4, (x + w) / 4, (y + h) / 4], zones)
+            places[key] = ([x / texel, y / texel, (x + w) / texel, (y + h) / texel], zones)
             cursor[0], cursor[2] = x + w, max(cursor[2], h)
         return places[key]
 

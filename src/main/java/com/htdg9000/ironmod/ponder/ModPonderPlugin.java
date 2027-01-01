@@ -16,7 +16,6 @@ public class ModPonderPlugin implements PonderPlugin {
     @Override
     public void registerScenes(PonderSceneRegistrationHelper<ResourceLocation> helper) {
         helper.addStoryBoard(ModItems.SUIT_CASE.getId(), "suit_case", ModScenes::suitCase);
-        helper.addStoryBoard(ModBlocks.SUIT_STATION.getId(), "suit_station", ModScenes::suitStation);
         helper.addStoryBoard(ModBlocks.REPAIR_TABLE.getId(), "repair_table", ModScenes::repairTable);
     }
 }

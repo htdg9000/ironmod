@@ -51,7 +51,6 @@ public class IronModClient {
                 event -> event.enqueueWork(() -> PonderIndex.addPlugin(new ModPonderPlugin())));
         modBus.addListener(RegisterKeyMappingsEvent.class, ClientInput::registerKeys);
         modBus.addListener(RegisterMenuScreensEvent.class, event -> {
-            event.register(ModContent.STATION_MENU.get(), SuitStationScreen::new);
             event.register(ModContent.GANTRY_MENU.get(), SuitStationScreen::new);
             event.register(ModContent.GEAR_MENU.get(), GearScreen::new);
         });
@@ -130,6 +129,10 @@ public class IronModClient {
             @Override
             public int getArmorLayerTintColor(ItemStack stack, LivingEntity entity, ArmorMaterial.Layer layer,
                                               int layerIdx, int fallbackColor) {
+                // Nucleo y visor apagados hasta que termina de vestirse
+                if (layerIdx == 2 && !SuitSequence.lit(SuitUpAnimation.age(entity))) {
+                    return 0xFF303438;
+                }
                 if (stack.getItem() instanceof ArmorItem armor) {
                     return SuitModels.tint(stack, armor.getEquipmentSlot(), layerIdx);
                 }

@@ -92,7 +92,6 @@ public class IronModTests {
     public static void placedCaseCanBeWorn(GameTestHelper helper) {
         FakePlayer player = player(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, caseWith(SuitModule.VISOR));
-        player.setShiftKeyDown(true);
         BlockPos floor = helper.absolutePos(new BlockPos(3, 1, 3)); // el suelo de la estructura
         player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false)));
@@ -101,12 +100,13 @@ public class IronModTests {
         helper.assertTrue(state.is(ModBlocks.SUIT_CASE.get()), "no se coloco");
         helper.assertTrue(player.getMainHandItem().isEmpty(), "sigue en la mano");
 
-        player.setShiftKeyDown(false);
+        // Tocarlo solo lo recoge
         state.useWithoutItem(helper.getLevel(), player,
                 new BlockHitResult(Vec3.atCenterOf(placed), Direction.UP, placed, false));
         helper.assertTrue(helper.getLevel().getBlockState(placed).isAir(), "el bloque sigue ahi");
-        helper.assertTrue(player.getItemBySlot(EquipmentSlot.CHEST).is(ModItems.SUIT_CHESTPLATE.get()), "sin traje");
-        helper.assertTrue(SuitManager.gear(player).suit().has(SuitModule.VISOR), "perdio el modulo");
+        helper.assertTrue(SuitManager.gear(player).suit() == null, "se puso sin pisarlo");
+        helper.assertTrue(player.getInventory().items.stream()
+                .anyMatch(stack -> stack.is(ModItems.SUIT_CASE.get())), "no se recogio");
         helper.succeed();
     }
 
@@ -254,49 +254,6 @@ public class IronModTests {
     }
 
     @GameTest(template = "empty")
-    public static void stationKeepsModules(GameTestHelper helper) {
-        SuitStationContainer container = new SuitStationContainer(true, () -> { }, p -> true);
-        container.setItem(0, caseWith(SuitModule.PLATING, SuitModule.BLASTER));
-        int chest = 1 + ModuleSlot.CHEST.ordinal();
-        helper.assertTrue(container.getItem(chest).is(ModItems.MODULES.get(SuitModule.PLATING).get()), "sin modulo");
-        helper.assertTrue(SuitCaseItem.data(container.getItem(0)).module(ModuleSlot.CHEST) == null, "duplicado");
-
-        // Cambiar el maletin por otro: el primero conserva sus modulos
-        ItemStack first = container.getItem(0);
-        container.setItem(0, caseWith(SuitModule.VISOR));
-        helper.assertTrue(SuitCaseItem.data(first).has(SuitModule.PLATING), "perdio el blindaje");
-        helper.assertTrue(container.getItem(chest).isEmpty(), "modulo sobrante");
-
-        ItemStack second = container.removeItem(0, 1);
-        helper.assertTrue(SuitCaseItem.data(second).has(SuitModule.VISOR), "perdio el visor");
-        helper.assertTrue(container.isEmpty(), "quedan objetos");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty")
-    public static void stationShiftClick(GameTestHelper helper) {
-        FakePlayer player = player(helper);
-        SuitStationContainer container = new SuitStationContainer(true, () -> { }, p -> true);
-        SuitStationMenu menu = new SuitStationMenu(1, player.getInventory(), container);
-        player.getInventory().items.set(0, caseWith(SuitModule.THRUSTER));
-        int hotbar = SuitStationContainer.SIZE + 27;
-
-        menu.quickMoveStack(player, hotbar);
-        helper.assertTrue(menu.hasCase() && player.getInventory().items.get(0).isEmpty(), "no entro el maletin");
-        helper.assertTrue(!container.getItem(1 + ModuleSlot.FEET.ordinal()).isEmpty(), "sin propulsor");
-        menu.paint(1, 0, 0x123456);
-
-        menu.quickMoveStack(player, 0);
-        ItemStack back = player.getInventory().items.stream()
-                .filter(stack -> stack.is(ModItems.SUIT_CASE.get())).findFirst().orElse(ItemStack.EMPTY);
-        helper.assertTrue(!back.isEmpty(), "no salio el maletin");
-        helper.assertTrue(SuitCaseItem.data(back).has(SuitModule.THRUSTER), "perdio el propulsor");
-        helper.assertTrue(SuitCaseItem.data(back).color(1, 0) == 0x123456, "perdio el color");
-        helper.assertTrue(container.isEmpty(), "quedan objetos en la estacion");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty")
     public static void gearIsSaved(GameTestHelper helper) {
         FakePlayer player = player(helper);
         PlayerGear gear = SuitManager.gear(player);
@@ -317,7 +274,7 @@ public class IronModTests {
 
     @GameTest(template = "empty")
     public static void recipesLoad(GameTestHelper helper) {
-        List<String> recipes = List.of("suit_case", "arc_bracelet", "suit_station", "repair_table",
+        List<String> recipes = List.of("suit_case", "arc_bracelet", "repair_table",
                 "visor_module", "plating_module", "battery_module", "stealth_drone_module",
                 "blaster_module", "heavy_blaster_module", "thruster_module", "mega_thruster_module");
         for (String name : recipes) {

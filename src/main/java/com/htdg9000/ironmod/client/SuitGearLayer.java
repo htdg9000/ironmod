@@ -108,6 +108,9 @@ public class SuitGearLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
 
     /** Repasa las luces del traje a pleno brillo, para que se vean en la oscuridad. */
     private void renderGlow(PoseStack pose, MultiBufferSource buffers, AbstractClientPlayer player) {
+        if (!SuitSequence.lit(SuitUpAnimation.age(player))) {
+            return;
+        }
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST,
                 EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
             ItemStack stack = player.getItemBySlot(slot);

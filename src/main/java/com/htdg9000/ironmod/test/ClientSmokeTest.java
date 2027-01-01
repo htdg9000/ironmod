@@ -5,7 +5,6 @@ import com.simibubi.create.AllBlocks;
 import com.htdg9000.ironmod.IronMod;
 import com.htdg9000.ironmod.block.RepairTableBlockEntity;
 import com.htdg9000.ironmod.block.SuitCaseBlockEntity;
-import com.htdg9000.ironmod.block.SuitStationBlockEntity;
 import com.htdg9000.ironmod.client.GearScreen;
 import com.htdg9000.ironmod.client.SuitStationScreen;
 import com.htdg9000.ironmod.item.SuitCaseItem;
@@ -22,7 +21,6 @@ import net.createmod.ponder.foundation.ui.PonderUI;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.BlockPos;
@@ -41,8 +39,6 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -169,7 +165,6 @@ public final class ClientSmokeTest {
             }
             ServerLevel level = player.serverLevel();
             station = player.blockPosition().relative(Direction.SOUTH, 3);
-            level.setBlockAndUpdate(station, ModBlocks.SUIT_STATION.get().defaultBlockState());
             BlockPos table = station.east(2);
             level.setBlockAndUpdate(table, ModBlocks.REPAIR_TABLE.get().defaultBlockState());
             ((RepairTableBlockEntity) level.getBlockEntity(table))
@@ -194,22 +189,6 @@ public final class ClientSmokeTest {
         pause("primera persona", 40, () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
         pause("guardar traje", 20, () -> onServer(SuitManager::retract));
 
-        step("abrir estacion", () -> onServer(player -> {
-                    player.serverLevel().getBlockState(station).useWithoutItem(player.serverLevel(), player,
-                            new BlockHitResult(Vec3.atCenterOf(station), Direction.UP, station, false));
-                    ((SuitStationBlockEntity) player.serverLevel().getBlockEntity(station)).container()
-                            .setItem(0, SuitCaseItem.create(SuitData.createDefault()
-                                    .withModules(List.of("visor", "", "stealth_drone", "", ""))));
-                }),
-                () -> mc.screen instanceof SuitStationScreen, 40, 400);
-        pause("pulsar botones de la estacion", 40, () -> {
-            List<Button> buttons = mc.screen.children().stream()
-                    .filter(Button.class::isInstance).map(Button.class::cast).toList();
-            LOGGER.info("SMOKE botones: {}", buttons.size());
-            buttons.forEach(Button::onPress);
-        });
-        pause("cerrar estacion", 20, () -> mc.player.closeContainer());
-
         step("subir al portico", () -> onServer(player -> {
                     BlockPos gantry = station.south(4);
                     player.serverLevel().setBlockAndUpdate(gantry, ModBlocks.SUIT_GANTRY.get().defaultBlockState());
@@ -225,9 +204,10 @@ public final class ClientSmokeTest {
                             .setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
                     player.setItemInHand(InteractionHand.MAIN_HAND,
                             SuitCaseItem.create(SuitData.createDefault().withModules(List.of("visor", "", "", "", ""))));
+                    check(SuitManager.deploy(player, InteractionHand.MAIN_HAND), "no se desplego en el portico");
                     player.teleportTo(gantry.getX() + 0.5, gantry.getY() + 0.3, gantry.getZ() + 0.5);
                 }),
-                () -> mc.screen instanceof SuitStationScreen, 30, 400);
+                () -> mc.screen instanceof SuitStationScreen, 30, 600);
         photo(mc, "editor_modulos", 30, () -> { });
         photo(mc, "editor_personalizar", 20, () -> ((SuitStationScreen) mc.screen).showTab(1));
         pause("cerrar portico", 10, () -> mc.player.closeContainer());
@@ -263,7 +243,7 @@ public final class ClientSmokeTest {
                         0F, -22F);
             });
         });
-        int[] waits = {4, 13, 10, 12, 30};
+        int[] waits = {12, 14, 18, 14, 14, 22};
         for (int i = 0; i < waits.length; i++) {
             String name = "puesta_" + (i + 1);
             pause(name, waits[i], () -> { });
@@ -283,7 +263,7 @@ public final class ClientSmokeTest {
         pause("inventario con boton", 30, () -> mc.setScreen(new InventoryScreen(mc.player)));
         pause("cerrar inventario", 10, () -> mc.setScreen(null));
 
-        for (String id : List.of("suit_case", "suit_station", "repair_table")) {
+        for (String id : List.of("suit_case", "repair_table")) {
             ResourceLocation item = IronMod.id(id);
             step("ponder " + id, () -> {
                         mc.setScreen(PonderUI.of(item));

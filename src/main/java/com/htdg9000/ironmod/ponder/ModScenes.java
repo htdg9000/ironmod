@@ -5,7 +5,6 @@ import com.htdg9000.ironmod.item.SuitCaseItem;
 import com.htdg9000.ironmod.registry.ModItems;
 import com.htdg9000.ironmod.suit.SuitData;
 import com.htdg9000.ironmod.suit.SuitManager;
-import com.htdg9000.ironmod.suit.SuitModule;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.element.ElementLink;
@@ -58,7 +57,7 @@ public final class ModScenes {
 
         scene.overlay().showText(80)
                 .attachKeyFrame()
-                .text("Right-click it, or press G, to deploy all four pieces as one set")
+                .text("Right-click the ground to set it down, then step on it")
                 .pointAt(util.vector().centerOf(floor));
         scene.idle(90);
         scene.overlay().showText(80)
@@ -67,49 +66,9 @@ public final class ModScenes {
         scene.idle(90);
         scene.overlay().showText(80)
                 .attachKeyFrame()
-                .text("Press J to keep the case in the artifact slot and deploy it from there")
+                .text("Press G to fold the suit back into its case")
                 .pointAt(util.vector().centerOf(floor));
         scene.idle(90);
-        scene.markAsFinished();
-    }
-
-    public static void suitStation(SceneBuilder builder, SceneBuildingUtil util) {
-        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
-        scene.title("suit_station", "Customizing your suit");
-        scene.configureBasePlate(0, 0, 5);
-        scene.showBasePlate();
-        scene.idle(10);
-        BlockPos station = util.grid().at(2, 1, 2);
-        scene.world().showSection(util.select().position(station), Direction.DOWN);
-        scene.idle(20);
-
-        scene.overlay().showControls(util.vector().topOf(station), Pointing.DOWN, 40)
-                .rightClick();
-        scene.idle(20);
-        scene.overlay().showText(70)
-                .text("Open the Suit Station and place your case inside")
-                .pointAt(util.vector().centerOf(station))
-                .placeNearTarget();
-        scene.idle(80);
-        scene.overlay().showText(80)
-                .attachKeyFrame()
-                .text("Paint each piece separately: primary, secondary and lights")
-                .pointAt(util.vector().centerOf(station))
-                .placeNearTarget();
-        scene.idle(90);
-        scene.overlay().showControls(util.vector().topOf(station), Pointing.DOWN, 50)
-                .withItem(new ItemStack(ModItems.MODULES.get(SuitModule.THRUSTER).get()));
-        scene.overlay().showText(80)
-                .attachKeyFrame()
-                .text("Five module slots: head, chest, back, arms and feet")
-                .pointAt(util.vector().centerOf(station))
-                .placeNearTarget();
-        scene.idle(90);
-        scene.overlay().showText(70)
-                .text("Take the case out to keep every change")
-                .pointAt(util.vector().centerOf(station))
-                .placeNearTarget();
-        scene.idle(80);
         scene.markAsFinished();
     }
 

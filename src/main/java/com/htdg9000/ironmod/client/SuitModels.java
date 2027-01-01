@@ -1,7 +1,6 @@
 package com.htdg9000.ironmod.client;
 
 import com.htdg9000.ironmod.suit.SuitData;
-import com.htdg9000.ironmod.suit.SuitSequence;
 import com.htdg9000.ironmod.IronMod;
 import com.htdg9000.ironmod.item.SuitCaseItem;
 import com.htdg9000.ironmod.item.SuitPieceItem;
@@ -52,12 +51,7 @@ public final class SuitModels {
 
     static HumanoidModel<LivingEntity> get(LivingEntity entity, ItemStack stack, EquipmentSlot slot) {
         SuitModel model = MODELS.computeIfAbsent(slot, key -> new SuitModel(
-                Minecraft.getInstance().getEntityModels().bakeLayer(LAYERS.get(key)), switch (key) {
-                    case HEAD -> SuitSequence.HELMET;
-                    case CHEST -> SuitSequence.CHEST;
-                    case LEGS -> SuitSequence.LEGS;
-                    default -> SuitSequence.BOOTS;
-                }));
+                Minecraft.getInstance().getEntityModels().bakeLayer(LAYERS.get(key)), key));
         model.animate(SuitUpAnimation.age(entity));
         if (slot == EquipmentSlot.CHEST) {
             // El emisor del antebrazo solo se ve con un blaster instalado o el guantelete sacado

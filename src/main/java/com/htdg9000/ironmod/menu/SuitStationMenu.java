@@ -26,14 +26,6 @@ public class SuitStationMenu extends AbstractContainerMenu {
 
     private final Container container;
 
-    public SuitStationMenu(int id, Inventory inventory) {
-        this(id, inventory, new SuitStationContainer(false, () -> { }, player -> true));
-    }
-
-    public SuitStationMenu(int id, Inventory inventory, Container container) {
-        this(ModContent.STATION_MENU.get(), id, inventory, container, false);
-    }
-
     /** La del portico: el traje es el que llevas puesto y no se puede sacar de su ranura. */
     public static SuitStationMenu gantry(int id, Inventory inventory, Container container) {
         return new SuitStationMenu(ModContent.GANTRY_MENU.get(), id, inventory, container, true);

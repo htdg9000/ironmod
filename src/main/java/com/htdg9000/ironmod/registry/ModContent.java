@@ -78,8 +78,6 @@ public final class ModContent {
                     2.0F,
                     0.0F));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<SuitStationMenu>> STATION_MENU =
-            MENUS.register("suit_station", () -> new MenuType<>(SuitStationMenu::new, FeatureFlags.DEFAULT_FLAGS));
     public static final DeferredHolder<MenuType<?>, MenuType<SuitStationMenu>> GANTRY_MENU =
             MENUS.register("suit_gantry",
                     () -> new MenuType<>(SuitStationMenu::gantryClient, FeatureFlags.DEFAULT_FLAGS));

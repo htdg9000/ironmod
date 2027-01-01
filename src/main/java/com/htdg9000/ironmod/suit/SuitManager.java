@@ -93,7 +93,7 @@ public final class SuitManager {
 
     // ------------------------------------------------------------------ activar
 
-    /** Tecla de activacion: repliega, despliega o saca el guantelete. */
+    /** Tecla de activacion: repliega el traje o saca el guantelete. */
     public static void activate(ServerPlayer player) {
         if (player.isSpectator() || !player.isAlive()) {
             return;
@@ -101,15 +101,11 @@ public final class SuitManager {
         PlayerGear gear = gear(player);
         if (gear.suit() != null) {
             retract(player);
-        } else if (isCase(player.getMainHandItem())) {
-            deploy(player, InteractionHand.MAIN_HAND);
-        } else if (isCase(player.getOffhandItem())) {
-            deploy(player, InteractionHand.OFF_HAND);
-        } else if (isCase(gear.artifact())) {
-            deploy(player, null);
         } else if (isBracelet(gear.artifact()) || isBracelet(player.getMainHandItem())) {
             gear.setGauntlet(!gear.gauntlet());
             sound(player, gear.gauntlet() ? SoundEvents.PISTON_EXTEND : SoundEvents.PISTON_CONTRACT, 0.6F, 1.6F);
+        } else if (isCase(player.getMainHandItem()) || isCase(player.getOffhandItem()) || isCase(gear.artifact())) {
+            message(player, "place_case");
         } else {
             message(player, "no_artifact");
         }
@@ -302,15 +298,24 @@ public final class SuitManager {
             return;
         }
         time++;
-        if (time == SuitSequence.BOOTS || time == SuitSequence.LEGS || time == SuitSequence.CHEST
-                || time == SuitSequence.HELMET) {
-            float height = (time - SuitSequence.BOOTS) / (float) (SuitSequence.HELMET - SuitSequence.BOOTS);
-            sound(player, SoundEvents.PISTON_EXTEND, 0.6F, 1.0F + height * 0.6F);
-            ((ServerLevel) player.level()).sendParticles(ParticleTypes.CRIT,
-                    player.getX(), player.getY() + 0.2 + height * 1.5, player.getZ(), 10, 0.35, 0.1, 0.35, 0.02);
-        } else if (time == SuitSequence.MASK_END) {
+        for (int start : SuitSequence.STARTS) {
+            // De los pies (0) a la cabeza (1)
+            float height = (start - SuitSequence.RIGHT_BOOT)
+                    / (float) (SuitSequence.HELMET - SuitSequence.RIGHT_BOOT);
+            if (time == start) {
+                sound(player, SoundEvents.PISTON_EXTEND, 0.35F, 1.3F + height * 0.5F);
+            } else if (time == start + SuitSequence.RISE - 2) {
+                // La placa encaja
+                sound(player, SoundEvents.ARMOR_EQUIP_IRON.value(), 0.9F, 0.8F + height * 0.5F);
+                ((ServerLevel) player.level()).sendParticles(ParticleTypes.CRIT,
+                        player.getX(), player.getY() + 0.2 + height * 1.5, player.getZ(), 8, 0.3, 0.08, 0.3, 0.02);
+            }
+        }
+        if (time == SuitSequence.MASK_END) {
             sound(player, SoundEvents.IRON_DOOR_CLOSE, 0.9F, 1.6F);
-            sound(player, SoundEvents.BEACON_ACTIVATE, 0.6F, 1.8F);
+        } else if (time == SuitSequence.MASK_END + 6) {
+            sound(player, SoundEvents.BEACON_ACTIVATE, 0.8F, 1.8F);
+            particles(player, ParticleTypes.ELECTRIC_SPARK, 20);
         }
         if (time >= SuitSequence.END) {
             gear.setSuitUp(-1);

@@ -51,11 +51,11 @@ public class SuitCaseItem extends Item {
         return stack;
     }
 
-    /** Agachado sobre un bloque, el maletin se deja en el suelo. */
+    /** Clic derecho sobre un bloque: el maletin se abre en el suelo. */
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Player player = context.getPlayer();
-        if (player == null || !player.isShiftKeyDown()) {
+        if (player == null || player.isShiftKeyDown()) {
             return InteractionResult.PASS;
         }
         BlockPlaceContext place = new BlockPlaceContext(context);
@@ -85,7 +85,7 @@ public class SuitCaseItem extends Item {
             if (player.isShiftKeyDown()) {
                 SuitManager.storeInArtifactSlot(serverPlayer, hand);
             } else {
-                SuitManager.deploy(serverPlayer, hand);
+                serverPlayer.displayClientMessage(Component.translatable("message.ironmod.place_case"), true);
             }
         }
         return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);

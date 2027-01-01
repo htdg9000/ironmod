@@ -26,7 +26,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** El maletin dejado en el suelo. Al tocarlo se abre y el traje se pone. */
+/** El maletin abierto en el suelo. Al ponerse encima, el traje sube. */
 public class SuitCaseBlock extends Block implements EntityBlock {
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 2, 16);
@@ -91,16 +91,11 @@ public class SuitCaseBlock extends Block implements EntityBlock {
         if (player instanceof ServerPlayer serverPlayer
                 && level.getBlockEntity(pos) instanceof SuitCaseBlockEntity entity) {
             ItemStack stack = entity.stored();
-            if (player.isShiftKeyDown()) {
-                // Recoger
-                entity.setStored(ItemStack.EMPTY);
-                level.removeBlock(pos, false);
-                if (!player.getInventory().add(stack)) {
-                    player.drop(stack, false);
-                }
-            } else if (SuitManager.deployPlaced(serverPlayer, stack)) {
-                entity.setStored(ItemStack.EMPTY);
-                level.removeBlock(pos, false);
+            // Tocarlo lo recoge; el traje solo se pone pisandolo
+            entity.setStored(ItemStack.EMPTY);
+            level.removeBlock(pos, false);
+            if (!player.getInventory().add(stack)) {
+                player.drop(stack, false);
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);

@@ -4,8 +4,6 @@ import com.htdg9000.ironmod.menu.GantrySession;
 import com.htdg9000.ironmod.menu.SuitStationContainer;
 import com.htdg9000.ironmod.menu.SuitStationMenu;
 import com.htdg9000.ironmod.registry.ModBlockEntities;
-import com.htdg9000.ironmod.registry.ModItems;
-import com.htdg9000.ironmod.suit.PlayerGear;
 import com.htdg9000.ironmod.suit.SuitManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -13,7 +11,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -106,13 +103,13 @@ public class SuitGantryBlockEntity extends BlockEntity {
         }
     }
 
-    /** Pone el traje si hace falta y abre el editor. */
+    /** Abre el editor para quien lleva el traje puesto. */
     public void serve(ServerPlayer player) {
         if (!isPowered()) {
             player.displayClientMessage(Component.translatable("message.ironmod.gantry_no_power"), true);
             return;
         }
-        if (!suitUp(player)) {
+        if (SuitManager.gear(player).suit() == null) {
             player.displayClientMessage(Component.translatable("message.ironmod.gantry_no_suit"), true);
             return;
         }
@@ -125,18 +122,5 @@ public class SuitGantryBlockEntity extends BlockEntity {
         player.openMenu(new SimpleMenuProvider(
                 (id, inventory, p) -> SuitStationMenu.gantry(id, inventory, container),
                 Component.translatable("block.ironmod.suit_gantry")));
-    }
-
-    private static boolean suitUp(ServerPlayer player) {
-        PlayerGear gear = SuitManager.gear(player);
-        if (gear.suit() != null) {
-            return true;
-        }
-        for (InteractionHand hand : InteractionHand.values()) {
-            if (player.getItemInHand(hand).is(ModItems.SUIT_CASE.get())) {
-                return SuitManager.deploy(player, hand);
-            }
-        }
-        return gear.artifact().is(ModItems.SUIT_CASE.get()) && SuitManager.deploy(player, null);
     }
 }

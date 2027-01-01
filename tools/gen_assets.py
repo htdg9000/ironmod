@@ -187,20 +187,6 @@ def block_models():
     light = "ironmod:block/gauntlet_light"
     gauntlet = "ironmod:block/gauntlet"
 
-    station = {
-        "parent": "minecraft:block/block",
-        "textures": {"particle": brass, "casing": casing, "brass": brass, "metal": metal, "light": light},
-        "display": {"gui": {"rotation": [30, 225, 0], "translation": [0, -2.5, 0], "scale": [0.5, 0.5, 0.5]}},
-        "elements": [
-            element((0, 0, 0), (16, 3, 16), "casing"),
-            element((5, 3, 5), (11, 10, 11), "metal"),
-            element((1, 10, 1), (15, 13, 15), "brass"),
-            element((1, 13, 13), (3, 24, 15), "casing"),
-            element((13, 13, 13), (15, 24, 15), "casing"),
-            element((1, 24, 13), (15, 26, 15), "metal"),
-            element((7, 22, 13.5), (9, 24, 14.5), "light"),
-        ],
-    }
     table = {
         "parent": "minecraft:block/block",
         "textures": {"particle": brass, "casing": casing, "brass": brass},
@@ -230,11 +216,11 @@ def block_models():
             element((7, 10.25, 7), (9, 10.75, 9), "light"),
         ],
     }
-    for name, model in (("suit_station", station), ("repair_table", table),
+    for name, model in (("repair_table", table),
                         ("repair_arm", arm), ("gauntlet", worn)):
         write_json(ASSETS / f"models/block/{name}.json", model)
 
-    for name in ("suit_station", "repair_table"):
+    for name in ("repair_table",):
         variants = {}
         for facing, angle in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):
             variant = {"model": f"ironmod:block/{name}"}
@@ -302,8 +288,6 @@ def data():
            {"P": "create:precision_mechanism", "B": "create:brass_sheet", "C": "create:brass_casing"})
     shaped("gantry_arm", ["M", "C"], {"M": "create:mechanical_arm", "C": "create:brass_casing"})
     shaped("small_gantry_arm", ["M", "B"], {"M": "create:mechanical_arm", "B": "create:brass_sheet"})
-    shaped("suit_station", ["BBB", "PCP", "A A"],
-           {"B": brass, "P": mechanism, "C": "create:brass_casing", "A": "create:andesite_alloy"}, "misc")
     shaped("repair_table", ["IHI", " C ", "ASA"],
            {"I": iron, "H": "create:brass_hand", "C": "create:andesite_casing",
             "A": "create:andesite_alloy", "S": "create:shaft"}, "misc")
@@ -321,8 +305,8 @@ def data():
     shaped("mega_thruster_module", ["BPB", "BXB", "F F"],
            {"B": brass, "P": mechanism, "X": "ironmod:thruster_module", "F": "minecraft:blaze_rod"})
 
-    blocks = ["ironmod:suit_station", "ironmod:repair_table", "ironmod:suit_gantry", "ironmod:gantry_arm", "ironmod:small_gantry_arm"]
-    for name in ("suit_station", "repair_table", "suit_gantry", "gantry_arm", "small_gantry_arm"):
+    blocks = ["ironmod:repair_table", "ironmod:suit_gantry", "ironmod:gantry_arm", "ironmod:small_gantry_arm"]
+    for name in ("repair_table", "suit_gantry", "gantry_arm", "small_gantry_arm"):
         write_json(DATA / f"ironmod/loot_table/blocks/{name}.json", {
             "type": "minecraft:block",
             "pools": [{
@@ -340,7 +324,8 @@ def data():
 LANG = {
     "itemGroup.ironmod": ("Iron Mod", "Iron Mod"),
     "block.ironmod.suit_gantry": ("Suit-Up Gantry", "Pórtico de armado"),
-    "message.ironmod.gantry_no_suit": ("Wear your suit or hold its case", "Lleva el traje puesto o su maletín en la mano"),
+    "message.ironmod.gantry_no_suit": ("Wear your suit first",
+        "Ponte primero el traje"),
     "block.ironmod.gantry_arm": ("Gantry Arm", "Brazo del pórtico"),
     "block.ironmod.small_gantry_arm": ("Small Gantry Arm", "Brazo pequeño del pórtico"),
     "message.ironmod.gantry_no_power": ("Two gantry arms need rotation", "Dos brazos del pórtico necesitan rotación"),
@@ -351,7 +336,6 @@ LANG = {
     "gui.ironmod.module.back": ("Back", "Espalda"),
     "gui.ironmod.module.arms": ("Arms", "Brazos"),
     "gui.ironmod.module.feet": ("Feet", "Pies"),
-    "block.ironmod.suit_station": ("Suit Station", "Estación de trajes"),
     "block.ironmod.repair_table": ("Repair Table", "Mesa de reparación"),
     "item.ironmod.suit_case": ("Suit Case", "Maletín del traje"),
     "item.ironmod.arc_bracelet": ("Arc Bracelet", "Pulsera de rayos"),
@@ -397,8 +381,8 @@ LANG = {
     "gui.ironmod.short.feet": ("F", "Pi"),
     "tooltip.ironmod.integrity": ("Integrity: %s/%s", "Resistencia: %s/%s"),
     "tooltip.ironmod.energy": ("Energy: %s/%s", "Energía: %s/%s"),
-    "tooltip.ironmod.suit_case": ("Right-click: wear. Sneak + click a block: open it on the floor and step on it. Sneak + click air: artifact slot",
-                                  "Clic derecho: ponértelo. Agachado + clic en un bloque: abrirlo en el suelo y pisarlo. Agachado + clic al aire: ranura de artefacto"),
+    "tooltip.ironmod.suit_case": ("Right-click a block: set it down, then step on it. Sneak + click air: artifact slot",
+        "Clic derecho en un bloque: dejarlo en el suelo y pisarlo. Agachado + clic al aire: ranura de artefacto"),
     "block.ironmod.suit_case": ("Suit Case", "Maletín del traje"),
     "tooltip.ironmod.arc_bracelet": ("Right-click: fire. Sneak + right-click: artifact slot",
                                      "Clic derecho: disparar. Agachado: ranura de artefacto"),
@@ -416,6 +400,8 @@ LANG = {
     "message.ironmod.inventory_full": ("Not enough inventory space for your armor",
                                        "No hay hueco en el inventario para tu armadura"),
     "message.ironmod.no_artifact": ("You have no artifact ready", "No tienes ningún artefacto preparado"),
+    "message.ironmod.place_case": ("Place the case on the ground and step on it",
+        "Pon el maletín en el suelo y súbete encima"),
     "message.ironmod.no_drone": ("Your suit has no stealth drone", "Tu traje no lleva dron de sigilo"),
     "message.ironmod.no_energy": ("Out of energy", "Sin energía"),
     "message.ironmod.stored": ("Artifact slot updated", "Ranura de artefacto actualizada"),
@@ -425,21 +411,12 @@ LANG = {
     "ironmod.ponder.suit_case.header": ("Wearing the suit case", "Ponerse el traje del maletín"),
     "ironmod.ponder.suit_case.text_1": ("The suit travels folded inside its case",
                                         "El traje viaja plegado dentro de su maletín"),
-    "ironmod.ponder.suit_case.text_2": ("Right-click it, or press G, to deploy all four pieces as one set",
-                                        "Haz clic derecho o pulsa G para desplegar las cuatro piezas a la vez"),
+    "ironmod.ponder.suit_case.text_2": ("Right-click the ground to set it down, then step on it",
+        "Clic derecho en el suelo para dejarlo y súbete encima"),
     "ironmod.ponder.suit_case.text_3": ("Your armor moves to your inventory. Without enough room, the suit stays closed",
                                         "Tu armadura pasa al inventario. Si no cabe, el traje no se abre"),
-    "ironmod.ponder.suit_case.text_4": ("Press J to keep the case in the artifact slot and deploy it from there",
-                                        "Pulsa J para guardar el maletín en la ranura de artefacto y usarlo desde ahí"),
-    "ironmod.ponder.suit_station.header": ("Customizing your suit", "Personalizar el traje"),
-    "ironmod.ponder.suit_station.text_1": ("Open the Suit Station and place your case inside",
-                                           "Abre la estación de trajes y coloca dentro tu maletín"),
-    "ironmod.ponder.suit_station.text_2": ("Paint each piece separately: primary, secondary and lights",
-                                           "Pinta cada pieza por separado: principal, secundario y luces"),
-    "ironmod.ponder.suit_station.text_3": ("Five module slots: head, chest, back, arms and feet",
-                                           "Cinco ranuras de módulo: cabeza, pecho, espalda, brazos y pies"),
-    "ironmod.ponder.suit_station.text_4": ("Take the case out to keep every change",
-                                           "Saca el maletín y conservará todos los cambios"),
+    "ironmod.ponder.suit_case.text_4": ("Press G to fold the suit back into its case",
+        "Pulsa G para plegar el traje en su maletín"),
     "ironmod.ponder.repair_table.header": ("Repairing and recharging", "Reparar y recargar"),
     "ironmod.ponder.repair_table.text_1": ("A broken suit folds away. Place its case on the Repair Table",
                                            "Un traje roto se repliega. Pon su maletín en la mesa de reparación"),
@@ -528,7 +505,6 @@ def test_structure():
 
 def ponder():
     structure("suit_case", (5, 4, 5), [])
-    structure("suit_station", (5, 4, 5), [((2, 1, 2), "ironmod:suit_station", {"facing": "north"})])
     structure("repair_table", (5, 4, 5), [
         ((2, 1, 2), "ironmod:repair_table", {"facing": "north"}),
         ((3, 1, 2), "create:shaft", {"axis": "x", "waterlogged": "false"}),

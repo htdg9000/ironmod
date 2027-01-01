@@ -54,6 +54,7 @@ public final class BombRenderer {
         long time = mc.level.getGameTime();
         if (payload.phase() == BombPayload.CHARGE) {
             CHARGES.put(payload.entityId(), new Charge((float) payload.position().x, time));
+            AimArm.raise(payload.entityId(), (float) payload.position().x, ArcBomb.CHARGE + 10, true);
         } else if (payload.phase() == BombPayload.LAUNCH) {
             CHARGES.remove(payload.entityId());
             Orb orb = new Orb();

@@ -125,13 +125,33 @@ public final class SuitModels {
         part.visible = true;
         part.setPos(right ? -5 : 5, 2, 0);
         part.setRotation(0, 0, right ? 0.1F : -0.1F);
+        draw(part, stack, pose, buffers, light);
+        return true;
+    }
+
+    /** El brazo suelto, con el hombro en el origen: lo coloca quien lo llama. */
+    static boolean renderAimArm(LivingEntity entity, HumanoidArm arm, PoseStack pose, MultiBufferSource buffers,
+                                int light) {
+        ItemStack stack = entity.getItemBySlot(EquipmentSlot.CHEST);
+        if (!(stack.getItem() instanceof SuitPieceItem)) {
+            return false;
+        }
+        HumanoidModel<LivingEntity> model = get(entity, stack, EquipmentSlot.CHEST);
+        ModelPart part = arm == HumanoidArm.RIGHT ? model.rightArm : model.leftArm;
+        part.visible = true;
+        part.setPos(0, 0, 0);
+        part.setRotation(0, 0, 0);
+        draw(part, stack, pose, buffers, light);
+        return true;
+    }
+
+    private static void draw(ModelPart part, ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light) {
         for (int layer = 0; layer < TEXTURE_LAYERS.length; layer++) {
             VertexConsumer consumer = buffers.getBuffer(
                     RenderType.armorCutoutNoCull(texture(EquipmentSlot.CHEST, TEXTURE_LAYERS[layer])));
             part.render(pose, consumer, light, OverlayTexture.NO_OVERLAY,
                     tint(stack, EquipmentSlot.CHEST, layer));
         }
-        return true;
     }
 
     private SuitModels() {

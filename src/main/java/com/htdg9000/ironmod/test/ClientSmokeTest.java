@@ -197,7 +197,7 @@ public final class ClientSmokeTest {
             SuitManager.updateWornSuit(player, SuitManager.gear(player).suit().withModules(modules));
         }));
         pause("apuntar", 20, () -> look(mc, CameraType.FIRST_PERSON, 0, 3));
-        photo(mc, "laser_disparo", 2, () -> onServer(SuitManager::fire));
+        photo(mc, "blaster_tiro_normal", 3, () -> onServer(SuitManager::fire));
         pause("tras el disparo", 30, () -> { });
         // El repulsor de serie, sin mejora en los brazos
         String[] arms = new String[1];
@@ -206,7 +206,7 @@ public final class ClientSmokeTest {
             arms[0] = modules.set(SuitModule.BLASTER.slot().ordinal(), "");
             SuitManager.updateWornSuit(player, SuitManager.gear(player).suit().withModules(modules));
         }));
-        photo(mc, "laser_base", 2, () -> onServer(SuitManager::fire));
+        photo(mc, "blaster_tiro_base", 2, () -> onServer(SuitManager::fire));
         pause("devolver blaster", 20, () -> onServer(player -> {
             List<String> modules = new ArrayList<>(SuitManager.gear(player).suit().modules());
             modules.set(SuitModule.BLASTER.slot().ordinal(), arms[0]);
@@ -217,7 +217,7 @@ public final class ClientSmokeTest {
             modules.set(SuitModule.HEAVY_BLASTER.slot().ordinal(), SuitModule.HEAVY_BLASTER.key());
             SuitManager.updateWornSuit(player, SuitManager.gear(player).suit().withModules(modules));
         }));
-        photo(mc, "bomba_carga", 14, () -> onServer(SuitManager::fire));
+        photo(mc, "blaster_tiro_pesado", 14, () -> onServer(SuitManager::fire));
         pause("tras la carga", 60, () -> look(mc, CameraType.FIRST_PERSON, 0, -6));
         photo(mc, "bomba_vuelo", 26, () -> onServer(SuitManager::fire));
         pause("tras el vuelo", 60, () -> look(mc, CameraType.FIRST_PERSON, 0, 9));

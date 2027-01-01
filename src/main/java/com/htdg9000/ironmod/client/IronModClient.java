@@ -109,6 +109,7 @@ public class IronModClient {
                 event.setCanceled(true);
             }
         });
+        NeoForge.EVENT_BUS.addListener(RenderHandEvent.class, AimArm::render);
         modBus.addListener(RegisterGuiLayersEvent.class,
                 event -> event.registerAboveAll(IronMod.id("suit_hud"), SuitHud::render));
 

@@ -50,6 +50,8 @@ public final class BeamRenderer {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null) {
             SHOTS.add(new Shot(payload, mc.level.getGameTime()));
+            AimArm.raise(payload.entityId(), payload.side(),
+                    payload.kind() == ShotPayload.BASE ? 10 : 13, false);
             if (mc.level.getEntity(payload.entityId()) instanceof LivingEntity living
                     && payload.kind() != ShotPayload.BASE && hit(living, payload)) {
                 debris(mc.level, new Vec3(payload.x(), payload.y(), payload.z()), 10);

@@ -82,7 +82,7 @@
   "tooltip.ironmod.module.battery": "Double energy",
   "tooltip.ironmod.module.stealth_drone": "Press V to vanish",
   "tooltip.ironmod.module.blaster": "Press R to fire from your palms",
-  "tooltip.ironmod.module.heavy_blaster": "Slower, much stronger shot",
+  "tooltip.ironmod.module.heavy_blaster": "Charges an energy bomb that explodes on impact",
   "tooltip.ironmod.module.thruster": "Faster flight",
   "tooltip.ironmod.module.mega_thruster": "Much faster flight",
   "message.ironmod.broke": "Your suit gave out and folded away",

@@ -88,6 +88,8 @@ public class IronModClient {
         });
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, BeamRenderer::render);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> BeamRenderer.tick());
+        NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, BombRenderer::render);
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> BombRenderer.tick());
         NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, SuitFlight::control);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> SuitFlight.tick());
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, SuitFlight::camera);
@@ -116,6 +118,7 @@ public class IronModClient {
         NeoForge.EVENT_BUS.addListener(ClientPlayerNetworkEvent.LoggingOut.class, event -> {
             ClientGearState.clear();
             SuitFlight.clear();
+            BombRenderer.clear();
         });
         NeoForge.EVENT_BUS.addListener(RenderPlayerEvent.Pre.class, GearModels::hideStealthedPlayer);
         NeoForge.EVENT_BUS.addListener(RenderArmEvent.class, GearModels::renderFirstPerson);

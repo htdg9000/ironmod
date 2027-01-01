@@ -82,7 +82,7 @@
   "tooltip.ironmod.module.battery": "El doble de energía",
   "tooltip.ironmod.module.stealth_drone": "Pulsa V para desaparecer",
   "tooltip.ironmod.module.blaster": "Pulsa R para disparar con las manos",
-  "tooltip.ironmod.module.heavy_blaster": "Disparo más lento y mucho más fuerte",
+  "tooltip.ironmod.module.heavy_blaster": "Carga una bomba de energía que explota al impactar",
   "tooltip.ironmod.module.thruster": "Vuelo más rápido",
   "tooltip.ironmod.module.mega_thruster": "Vuelo mucho más rápido",
   "message.ironmod.broke": "El traje no aguanta más y se repliega",

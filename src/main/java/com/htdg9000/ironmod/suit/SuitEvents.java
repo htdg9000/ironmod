@@ -22,6 +22,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class SuitEvents {
     public static void register(IEventBus bus) {
+        bus.addListener(net.neoforged.neoforge.event.tick.LevelTickEvent.Post.class, ArcBomb::tick);
+
         bus.addListener(PlayerTickEvent.Post.class, event -> {
             if (event.getEntity() instanceof ServerPlayer player) {
                 SuitManager.tick(player);

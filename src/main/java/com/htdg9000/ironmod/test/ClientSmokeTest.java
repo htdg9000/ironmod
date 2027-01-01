@@ -191,6 +191,11 @@ public final class ClientSmokeTest {
         photo(mc, "blaster_objeto_fuera", 30, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 45, 10));
         pause("mano vacia", 10, () -> onServer(player -> player.setItemInHand(InteractionHand.MAIN_HAND,
                 net.minecraft.world.item.ItemStack.EMPTY)));
+        pause("blaster normal", 20, () -> onServer(player -> {
+            List<String> modules = new ArrayList<>(SuitManager.gear(player).suit().modules());
+            modules.set(SuitModule.BLASTER.slot().ordinal(), SuitModule.BLASTER.key());
+            SuitManager.updateWornSuit(player, SuitManager.gear(player).suit().withModules(modules));
+        }));
         pause("apuntar", 20, () -> look(mc, CameraType.FIRST_PERSON, 0, 3));
         photo(mc, "laser_disparo", 2, () -> onServer(SuitManager::fire));
         pause("tras el disparo", 30, () -> { });
@@ -207,6 +212,17 @@ public final class ClientSmokeTest {
             modules.set(SuitModule.BLASTER.slot().ordinal(), arms[0]);
             SuitManager.updateWornSuit(player, SuitManager.gear(player).suit().withModules(modules));
         }));
+        pause("blaster pesado", 30, () -> onServer(player -> {
+            List<String> modules = new ArrayList<>(SuitManager.gear(player).suit().modules());
+            modules.set(SuitModule.HEAVY_BLASTER.slot().ordinal(), SuitModule.HEAVY_BLASTER.key());
+            SuitManager.updateWornSuit(player, SuitManager.gear(player).suit().withModules(modules));
+        }));
+        photo(mc, "bomba_carga", 14, () -> onServer(SuitManager::fire));
+        pause("tras la carga", 60, () -> look(mc, CameraType.FIRST_PERSON, 0, -6));
+        photo(mc, "bomba_vuelo", 26, () -> onServer(SuitManager::fire));
+        pause("tras el vuelo", 60, () -> look(mc, CameraType.FIRST_PERSON, 0, 9));
+        photo(mc, "bomba_explosion", 30, () -> onServer(SuitManager::fire));
+        pause("tras la explosion", 40, () -> look(mc, CameraType.FIRST_PERSON, 0, 3));
         pause("rayo del pecho", 100, () -> onServer(player -> {
             List<String> beam = new ArrayList<>(player.getData(com.htdg9000.ironmod.registry.ModContent.GEAR.get())
                     .suit().modules());

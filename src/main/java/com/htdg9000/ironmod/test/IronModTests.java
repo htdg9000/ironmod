@@ -255,6 +255,26 @@ public class IronModTests {
     }
 
     @GameTest(template = "empty")
+    public static void heavyBombExplodes(GameTestHelper helper) {
+        FakePlayer player = player(helper);
+        Pig pig = helper.spawnWithNoFreeWill(EntityType.PIG, new BlockPos(1, 2, 4));
+        Vec3 delta = pig.getBoundingBox().getCenter().subtract(player.getEyePosition());
+        float yaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
+        float pitch = (float) -Math.toDegrees(Math.atan2(delta.y, Math.hypot(delta.x, delta.z)));
+        player.moveTo(player.getX(), player.getY(), player.getZ(), yaw, pitch);
+        player.setYHeadRot(yaw);
+        player.setItemInHand(InteractionHand.MAIN_HAND, caseWith(SuitModule.HEAVY_BLASTER));
+        SuitManager.deploy(player, InteractionHand.MAIN_HAND);
+        float before = pig.getHealth();
+        SuitManager.fire(player);
+        helper.assertTrue(pig.getHealth() == before, "la bomba no deberia hacer dano al cargar");
+        for (int i = 0; i < 30; i++) {
+            SuitManager.tick(player);
+        }
+        helper.succeedWhen(() -> helper.assertTrue(pig.getHealth() < before, "la bomba no exploto"));
+    }
+
+    @GameTest(template = "empty")
     public static void augmentsUseEnergy(GameTestHelper helper) {
         FakePlayer player = player(helper);
         player.setItemInHand(InteractionHand.MAIN_HAND, caseWith(SuitModule.BLASTER, SuitModule.CHEST_BEAM));

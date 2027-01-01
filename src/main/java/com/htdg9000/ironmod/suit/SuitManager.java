@@ -1,6 +1,7 @@
 package com.htdg9000.ironmod.suit;
 
 import com.htdg9000.ironmod.network.BeamPayload;
+import com.htdg9000.ironmod.network.BombPayload;
 import com.htdg9000.ironmod.network.ShotPayload;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import com.htdg9000.ironmod.network.SuitUpPayload;
@@ -272,6 +273,7 @@ public final class SuitManager {
         PlayerGear gear = gear(player);
         tickSequence(player, gear);
         tickBeam(player, gear);
+        tickCharge(player, gear);
         gear.setFlying(gear.suit() != null && player.getAbilities().flying);
         // Se lee despues del rayo para no pisar la energia que acaba de gastar
         SuitData data = gear.suit();
@@ -481,7 +483,7 @@ public final class SuitManager {
 
     private static void fireSuit(ServerPlayer player, PlayerGear gear, SuitData data) {
         long time = player.level().getGameTime();
-        if (time < gear.nextShot()) {
+        if (time < gear.nextShot() || gear.charge() >= 0) {
             return;
         }
         boolean heavy = data.has(SuitModule.HEAVY_BLASTER);
@@ -495,14 +497,43 @@ public final class SuitManager {
             }
             gear.setSuit(data.withEnergy(data.energy() - cost));
         }
-        gear.setNextShot(time + (heavy ? 24 : 8));
+        gear.setNextShot(time + (heavy ? ArcBomb.CHARGE + 30 : 8));
         breakStealth(player);
         boolean left = gear.nextHandIsLeft();
+        if (heavy) {
+            // Primero se carga en la palma; tickCharge la suelta
+            gear.setCharge(0);
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new BombPayload(player.getId(),
+                    BombPayload.CHARGE, 0, new Vec3(left ? -0.35 : 0.35, 0, 0), Vec3.ZERO));
+            sound(player, SoundEvents.BEACON_POWER_SELECT, 1.0F, 1.4F);
+            return;
+        }
         player.swing(left ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, true);
-        beam(player, left ? -0.35 : 0.35, base ? 24 : 40, heavy ? 12F : base ? 3F : 6F,
-                heavy ? 1.2 : base ? 0.1 : 0.3,
-                heavy ? ShotPayload.HEAVY : base ? ShotPayload.BASE : ShotPayload.BLASTER);
-        sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 1.0F, heavy ? 0.6F : 1.5F);
+        beam(player, left ? -0.35 : 0.35, base ? 24 : 40, base ? 3F : 6F, base ? 0.1 : 0.3,
+                base ? ShotPayload.BASE : ShotPayload.BLASTER);
+        sound(player, SoundEvents.FIREWORK_ROCKET_BLAST, 1.0F, 1.5F);
+    }
+
+    private static void tickCharge(ServerPlayer player, PlayerGear gear) {
+        int time = gear.charge();
+        if (time < 0) {
+            return;
+        }
+        SuitData data = gear.suit();
+        if (data == null || !data.has(SuitModule.HEAVY_BLASTER) || !player.isAlive()) {
+            gear.setCharge(-1);
+            return;
+        }
+        if (time + 1 < ArcBomb.CHARGE) {
+            gear.setCharge(time + 1);
+            return;
+        }
+        gear.setCharge(-1);
+        // La mano que toco al empezar a cargar
+        boolean left = gear.leftHand();
+        player.swing(left ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND, true);
+        ArcBomb.launch(player, left ? -0.35 : 0.35);
+        sound(player, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.2F, 0.6F);
     }
 
     // ------------------------------------------------------------------ rayo del pecho

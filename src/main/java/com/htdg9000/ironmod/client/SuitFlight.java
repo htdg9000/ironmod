@@ -314,6 +314,11 @@ final class SuitFlight {
         }
     }
 
+    /** Sacude la camara, por ejemplo con una explosion cercana. */
+    static void quake(float strength) {
+        shake = Math.max(shake, strength);
+    }
+
     /** Cuanto abrir el campo de vision; respeta el ajuste de efectos de vision. */
     static float fov() {
         return 1 + 0.25F * zoom * Minecraft.getInstance().options.fovEffectScale().get().floatValue();

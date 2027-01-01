@@ -28,6 +28,8 @@ public class PlayerGear implements INBTSerializable<CompoundTag> {
     private long nextBeam;
     private boolean leftHand;
     private boolean flying;
+    /** Ticks cargando la bomba del blaster pesado; -1 si no carga. No se guarda. */
+    private int charge = -1;
 
     public ItemStack artifact() {
         return artifact;
@@ -92,6 +94,14 @@ public class PlayerGear implements INBTSerializable<CompoundTag> {
         }
     }
 
+    public int charge() {
+        return charge;
+    }
+
+    public void setCharge(int ticks) {
+        charge = ticks;
+    }
+
     public void markDirty() {
         dirty = true;
     }
@@ -129,6 +139,10 @@ public class PlayerGear implements INBTSerializable<CompoundTag> {
     /** Alterna la mano que dispara; devuelve true si toca la izquierda. */
     public boolean nextHandIsLeft() {
         leftHand = !leftHand;
+        return leftHand;
+    }
+
+    public boolean leftHand() {
         return leftHand;
     }
 

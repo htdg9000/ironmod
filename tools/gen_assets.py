@@ -486,7 +486,7 @@ LANG = {
     "tooltip.ironmod.module.battery": ("Double energy", "El doble de energía"),
     "tooltip.ironmod.module.stealth_drone": ("Press V to vanish", "Pulsa V para desaparecer"),
     "tooltip.ironmod.module.blaster": ("Press R to fire from your palms", "Pulsa R para disparar con las manos"),
-    "tooltip.ironmod.module.heavy_blaster": ("Slower, much stronger shot", "Disparo más lento y mucho más fuerte"),
+    "tooltip.ironmod.module.heavy_blaster": ("Charges an energy bomb that explodes on impact", "Carga una bomba de energía que explota al impactar"),
     "tooltip.ironmod.module.thruster": ("Faster flight", "Vuelo más rápido"),
     "tooltip.ironmod.module.mega_thruster": ("Much faster flight", "Vuelo mucho más rápido"),
     "message.ironmod.broke": ("Your suit gave out and folded away", "El traje no aguanta más y se repliega"),

@@ -224,7 +224,7 @@ final class SuitFlight {
             // Sin esto las piernas "caminan" en el aire
             player.walkAnimation.setSpeed(0);
             if (!silent) {
-                exhaust(mc, player, state, motion, gear.suit().get());
+                exhaust(mc, player, state, motion);
             }
         }
     }
@@ -242,24 +242,18 @@ final class SuitFlight {
         return new Vec3(offset.x, offset.y + 0.9, offset.z);
     }
 
-    private static void exhaust(Minecraft mc, Player player, State state, Vec3 motion, SuitData data) {
+    private static void exhaust(Minecraft mc, Player player, State state, Vec3 motion) {
         var random = player.getRandom();
         Quaternionf tilt = tilt(state.tiltX, state.tiltZ);
         Vector3f down = tilt.transform(new Vector3f(0, -1, 0));
-        var flame = data.has(SuitModule.MEGA_THRUSTER) ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SMALL_FLAME;
-        for (int side = -1; side <= 1; side += 2) {
-            Vec3 foot = player.position().add(body(player, tilt, side * 0.13F, 0.05F));
-            // Repartidas por el camino recorrido para que la estela no tenga huecos
-            int steps = 1 + (int) (state.power * 3);
-            for (int i = 0; i < steps; i++) {
-                Vec3 at = foot.subtract(motion.scale((double) i / steps));
-                player.level().addParticle(flame, at.x, at.y, at.z,
-                        down.x * 0.12 + motion.x * 0.3, down.y * 0.12 + motion.y * 0.3,
-                        down.z * 0.12 + motion.z * 0.3);
-            }
-            if (state.power > 0.6F) {
-                player.level().addParticle(ParticleTypes.CLOUD, foot.x, foot.y, foot.z,
-                        down.x * 0.08, down.y * 0.08, down.z * 0.08);
+        // La llama se dibuja aparte; las particulas son solo el humo que deja atras
+        if (state.power > 0.35F || random.nextInt(5) == 0) {
+            for (int side = -1; side <= 1; side += 2) {
+                Vec3 tail = player.position().add(body(player, tilt, side * 0.13F, 0.05F))
+                        .add(down.x * 0.9, down.y * 0.9, down.z * 0.9);
+                player.level().addParticle(ParticleTypes.SMOKE, tail.x, tail.y, tail.z,
+                        down.x * 0.06 + motion.x * 0.2, down.y * 0.06 + motion.y * 0.2,
+                        down.z * 0.06 + motion.z * 0.2);
             }
         }
         // En primera persona, destellos por delante que pasan de largo: sensacion de velocidad
@@ -375,7 +369,7 @@ final class SuitFlight {
         }
     }
 
-    /** Un chorro bajo cada bota: nucleo blanco que se afila, mas largo cuanto mas rapido. */
+    /** Llamas de propulsor: grandes en las botas y, flotando, pequenas en las palmas. */
     static void render(RenderLevelStageEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.level == null
@@ -397,15 +391,17 @@ final class SuitFlight {
             Quaternionf tilt = tilt(Mth.lerp(partial, state.tiltXO, state.tiltX),
                     Mth.lerp(partial, state.tiltZO, state.tiltZ));
             float power = Mth.lerp(partial, state.powerO, state.power);
-            int color = gear.suit().get().has(SuitModule.MEGA_THRUSTER) ? 0x1E7CFF : 0xFF6A0A;
-            float flicker = 1 + 0.15F * Mth.sin(clock * 2.3F);
+            boolean blue = gear.suit().get().has(SuitModule.MEGA_THRUSTER);
             Vec3 down = new Vec3(tilt.transform(new Vector3f(0, -1, 0)));
+            Vec3 feet = player.getPosition(partial).subtract(camera);
             for (int side = -1; side <= 1; side += 2) {
-                Vec3 from = player.getPosition(partial).add(body(player, tilt, side * 0.13F, 0.05F))
-                        .subtract(camera);
-                Vec3 to = from.add(down.scale((0.35 + power * 1.3) * flicker));
-                Laser.beam(buffer, pose, from, to, 0.11F + power * 0.04F, color, 0.95F, 1, 0.15F, clock);
-                Laser.flare(buffer, pose, from, 0.13F + power * 0.07F, color, 0.85F);
+                Thruster.flame(buffer, pose, feet.add(body(player, tilt, side * 0.13F, 0.03F)), down,
+                        0.5F + power * 1.1F, 0.12F + power * 0.04F, power, blue, clock + side * 7);
+                float hover = 1 - Math.min(1, power * 2.5F);
+                if (hover > 0.05F) {
+                    Thruster.flame(buffer, pose, feet.add(body(player, tilt, side * 0.38F, 0.72F)), down,
+                            0.28F * hover, 0.06F * hover, 0, blue, clock + side * 13);
+                }
             }
         });
         buffers.endBatch(RenderType.debugQuads());

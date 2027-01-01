@@ -19,10 +19,9 @@ final class Laser {
      * @param width     medio ancho del haz, contando el halo
      * @param startSize ancho en la salida respecto al resto (se abre en los primeros bloques)
      * @param endSize   ancho en la punta respecto al resto
-     * @param time      anima las ondas que recorren el haz
      */
     static void beam(VertexConsumer buffer, Matrix4f pose, Vec3 from, Vec3 to, float width, int rgb, float alpha,
-                     float startSize, float endSize, float time) {
+                     float startSize, float endSize) {
         Vec3 line = to.subtract(from);
         double length = line.length();
         if (length < 0.01 || alpha <= 0) {
@@ -37,8 +36,8 @@ final class Laser {
             Vec3 point = from.add(direction.scale(along));
             double open = Math.min(1, along / 2);
             double size = (startSize + (1 - startSize) * open) * (1 + (endSize - 1) * along / length);
-            double ripple = 1 + 0.12 * Math.sin(along * 3 - time * 1.8);
-            Vec3 side = side(point, direction, width * size * ripple);
+            // Sin ondas: el haz tiene que verse fijo, no como algo que corre por dentro
+            Vec3 side = side(point, direction, width * size);
             for (int band = 0; band < PROFILE.length - 1; band++) {
                 float[] a = PROFILE[band];
                 float[] b = PROFILE[band + 1];
@@ -75,6 +74,52 @@ final class Laser {
         }
     }
 
+    /** Anillo de energia perpendicular a {@code normal}, difuminado por dentro y por fuera. */
+    static void ring(VertexConsumer buffer, Matrix4f pose, Vec3 center, Vec3 normal, float radius, float thickness,
+                     int rgb, float alpha) {
+        if (alpha <= 0) {
+            return;
+        }
+        Vec3 u = normal.cross(new Vec3(0, 1, 0));
+        u = u.lengthSqr() < 0.001 ? new Vec3(1, 0, 0) : u.normalize();
+        Vec3 v = u.cross(normal).normalize();
+        float inner = Math.max(0, radius - thickness);
+        int sides = 20;
+        for (int i = 0; i < sides; i++) {
+            Vec3 a = around(u, v, Math.PI * 2 * i / sides);
+            Vec3 b = around(u, v, Math.PI * 2 * (i + 1) / sides);
+            vertex(buffer, pose, center.add(a.scale(inner)), rgb, 0, 0);
+            vertex(buffer, pose, center.add(b.scale(inner)), rgb, 0, 0);
+            vertex(buffer, pose, center.add(b.scale(radius)), rgb, 0.5F, alpha);
+            vertex(buffer, pose, center.add(a.scale(radius)), rgb, 0.5F, alpha);
+            vertex(buffer, pose, center.add(a.scale(radius)), rgb, 0.5F, alpha);
+            vertex(buffer, pose, center.add(b.scale(radius)), rgb, 0.5F, alpha);
+            vertex(buffer, pose, center.add(b.scale(radius + thickness)), rgb, 0, 0);
+            vertex(buffer, pose, center.add(a.scale(radius + thickness)), rgb, 0, 0);
+        }
+    }
+
+    /**
+     * Chispas que salen disparadas desde un punto, hacia el lado de {@code away}.
+     *
+     * @param progress de 0 (recien salidas) a 1 (apagadas)
+     */
+    static void sparks(VertexConsumer buffer, Matrix4f pose, Vec3 center, Vec3 away, int count, float reach,
+                       int rgb, float progress, long seed) {
+        java.util.Random random = new java.util.Random(seed);
+        for (int i = 0; i < count; i++) {
+            Vec3 direction = new Vec3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian())
+                    .normalize().add(away.scale(0.8)).normalize();
+            double far = reach * (0.4 + random.nextDouble() * 0.6);
+            double head = far * Math.sqrt(progress);
+            double tail = head * progress;
+            // Caen un poco al alejarse
+            Vec3 drop = new Vec3(0, -reach * 0.35 * progress * progress, 0);
+            beam(buffer, pose, center.add(direction.scale(tail)).add(drop),
+                    center.add(direction.scale(head + 0.08)).add(drop), 0.035F, rgb, 1 - progress, 1, 0.2F);
+        }
+    }
+
     private static Vec3 around(Vec3 u, Vec3 v, double angle) {
         return u.scale(Math.cos(angle)).add(v.scale(Math.sin(angle)));
     }
@@ -84,7 +129,7 @@ final class Laser {
         return side.lengthSqr() < 1.0E-8 ? Vec3.ZERO : side.normalize().scale(width);
     }
 
-    private static void vertex(VertexConsumer buffer, Matrix4f pose, Vec3 at, int rgb, float white, float alpha) {
+    static void vertex(VertexConsumer buffer, Matrix4f pose, Vec3 at, int rgb, float white, float alpha) {
         int red = mix(rgb >> 16 & 255, white);
         int green = mix(rgb >> 8 & 255, white);
         int blue = mix(rgb & 255, white);

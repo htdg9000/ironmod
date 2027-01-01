@@ -87,6 +87,7 @@ public class IronModClient {
             }
         });
         NeoForge.EVENT_BUS.addListener(RenderLevelStageEvent.class, BeamRenderer::render);
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> BeamRenderer.tick());
         NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, SuitFlight::control);
         NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> SuitFlight.tick());
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, SuitFlight::camera);

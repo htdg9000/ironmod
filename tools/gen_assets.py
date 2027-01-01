@@ -89,8 +89,8 @@ def blaster_item(name, boxes):
             "fixed": view([0, 90, 0], [0, 0, 0], 0.9),
             "thirdperson_righthand": view([90, 0, 0], [0, 0, -2], 0.6),
             "thirdperson_lefthand": view([90, 0, 0], [0, 0, -2], 0.6),
-            "firstperson_righthand": view([0, 5, 0], [0, 3, 0], 0.6),
-            "firstperson_lefthand": view([0, 5, 0], [0, 3, 0], 0.6),
+            "firstperson_righthand": view([0, 5, 0], [1, 2.5, -1], 0.36),
+            "firstperson_lefthand": view([0, 5, 0], [1, 2.5, -1], 0.36),
         },
     })
 

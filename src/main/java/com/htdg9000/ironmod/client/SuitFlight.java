@@ -98,6 +98,11 @@ final class SuitFlight {
         if (!(event.getEntity() instanceof LocalPlayer player) || player != mc.player) {
             return;
         }
+        // Con la camara en el dron, el traje se queda clavado donde esta
+        if (DroneClient.piloting() && player.getAbilities().flying) {
+            player.setDeltaMovement(Vec3.ZERO);
+            return;
+        }
         SuitData data = suit(player);
         boolean active = data != null && player.getAbilities().flying && !player.isSpectator()
                 && !player.isPassenger() && !player.isInWater() && !player.isInLava();

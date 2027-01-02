@@ -11,6 +11,9 @@ import com.htdg9000.ironmod.block.SuitCaseBlockEntity;
 import com.htdg9000.ironmod.item.SuitCaseItem;
 import com.htdg9000.ironmod.registry.ModBlocks;
 import com.htdg9000.ironmod.network.ClientGearState;
+import com.htdg9000.ironmod.registry.ModEntities;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import com.htdg9000.ironmod.ponder.ModPonderPlugin;
 import com.htdg9000.ironmod.registry.ModBlockEntities;
 import com.htdg9000.ironmod.registry.ModContent;
@@ -64,6 +67,13 @@ public class IronModClient {
             event.registerBlockEntityRenderer(ModBlockEntities.GANTRY_ARM.get(), GantryArmRenderer::new);
             event.registerBlockEntityRenderer(ModBlockEntities.SMALL_ARM.get(), SmallArmRenderer::new);
         });
+        modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, event ->
+                event.registerEntityRenderer(ModEntities.SPY_DRONE.get(), SpyDroneRenderer::new));
+        NeoForge.EVENT_BUS.addListener(ClientTickEvent.Post.class, event -> DroneClient.tick());
+        NeoForge.EVENT_BUS.addListener(MovementInputUpdateEvent.class, DroneClient::input);
+        NeoForge.EVENT_BUS.addListener(InputEvent.InteractionKeyMappingTriggered.class, DroneClient::interaction);
+        NeoForge.EVENT_BUS.addListener(RenderHandEvent.class, DroneClient::hand);
+        NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, DroneClient::camera);
         modBus.addListener(EntityRenderersEvent.RegisterLayerDefinitions.class, SuitModels::registerLayers);
         modBus.addListener(EntityRenderersEvent.AddLayers.class, IronModClient::addLayers);
         modBus.addListener(ModelEvent.RegisterAdditional.class, event -> {
@@ -122,6 +132,7 @@ public class IronModClient {
             BombRenderer.clear();
             AimArm.clear();
             DeviceFold.clear();
+            DroneClient.clear();
         });
         NeoForge.EVENT_BUS.addListener(RenderPlayerEvent.Pre.class, GearModels::hideStealthedPlayer);
         NeoForge.EVENT_BUS.addListener(RenderArmEvent.class, GearModels::renderFirstPerson);

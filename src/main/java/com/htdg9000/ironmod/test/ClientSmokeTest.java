@@ -268,6 +268,34 @@ public final class ClientSmokeTest {
         pause("sigilo", 40, () -> onServer(SuitManager::toggleStealth));
         pause("sin sigilo", 20, () -> onServer(SuitManager::toggleStealth));
         pause("primera persona", 40, () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+        pause("poner dron espia", 20, () -> onServer(player -> {
+            List<String> modules = new ArrayList<>(SuitManager.gear(player).suit().modules());
+            modules.set(SuitModule.SPY_DRONE.slot().ordinal(), SuitModule.SPY_DRONE.key());
+            SuitManager.updateWornSuit(player, SuitManager.gear(player).suit().withModules(modules));
+        }));
+        photo(mc, "blaster_dron_hombro", 30, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 20, 5));
+        pause("sacar el dron", 40, () -> {
+            look(mc, CameraType.FIRST_PERSON, 0, 20);
+            onServer(com.htdg9000.ironmod.suit.Drones::toggle);
+        });
+        double[] from = new double[2];
+        pause("pilotar el dron", 30, () -> {
+            check(mc.getCameraEntity() instanceof com.htdg9000.ironmod.entity.SpyDrone, "la camara no va al dron");
+            from[0] = mc.getCameraEntity().getZ();
+            from[1] = mc.player.getZ();
+            mc.options.keyDown.setDown(true);
+        });
+        pause("comprobar el mando", 5, () -> {
+            mc.options.keyDown.setDown(false);
+            check(Math.abs(mc.getCameraEntity().getZ() - from[0]) > 1, "el dron no se mueve");
+            check(Math.abs(mc.player.getZ() - from[1]) < 0.2, "se mueve el jugador");
+        });
+        photo(mc, "blaster_dron_vista", 20, () -> { });
+        photo(mc, "blaster_dron_volviendo", 4, () -> {
+            onServer(com.htdg9000.ironmod.suit.Drones::toggle);
+        });
+        pause("dron recogido", 60, () -> { });
+        pause("comprobar camara", 5, () -> check(mc.getCameraEntity() == mc.player, "la camara no vuelve"));
         pause("guardar traje", 20, () -> onServer(SuitManager::retract));
 
         step("subir al portico", () -> onServer(player -> {

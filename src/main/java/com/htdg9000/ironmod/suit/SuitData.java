@@ -24,6 +24,7 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
     public static final int CANNON_OUT = 1;
     public static final int CANNON_KEY = 2;
     private static final int FOLDED = 4;
+    private static final int DRONE_AWAY = 1 << 6;
 
     /** Cada aparato ocupa tres bits de {@code folds}. */
     public enum Device {
@@ -130,6 +131,15 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
     public boolean hasDevice(Device device) {
         return device == Device.CANNONS ? hasBlaster()
                 : has(SuitModule.THRUSTER) || has(SuitModule.MEGA_THRUSTER);
+    }
+
+    /** El hombro esta vacio: el dron espia vuela o esta roto. */
+    public boolean droneAway() {
+        return (folds & DRONE_AWAY) != 0;
+    }
+
+    public SuitData withDroneAway(boolean away) {
+        return withFolds(away ? folds | DRONE_AWAY : folds & ~DRONE_AWAY);
     }
 
     public SuitData withFolds(int value) {

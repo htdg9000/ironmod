@@ -57,6 +57,7 @@ public final class SuitModels {
             // Los repulsores de las palmas vienen de serie
             model.rightArm.getChild("blaster").visible = true;
             model.leftArm.getChild("blaster").visible = true;
+            model.body.getChild("drone").visible = data.has(SuitModule.SPY_DRONE) && !data.droneAway();
             for (boolean left : new boolean[]{false, true}) {
                 ModelPart arm = left ? model.leftArm : model.rightArm;
                 float out = DeviceFold.out(entity, data, SuitData.Device.CANNONS, left,

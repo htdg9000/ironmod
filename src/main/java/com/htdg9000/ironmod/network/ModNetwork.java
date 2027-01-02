@@ -3,6 +3,7 @@ package com.htdg9000.ironmod.network;
 import com.htdg9000.ironmod.menu.GearContainer;
 import com.htdg9000.ironmod.menu.GearMenu;
 import com.htdg9000.ironmod.menu.SuitStationMenu;
+import com.htdg9000.ironmod.suit.Drones;
 import com.htdg9000.ironmod.suit.SuitData;
 import com.htdg9000.ironmod.suit.SuitManager;
 import net.minecraft.network.chat.Component;
@@ -18,6 +19,9 @@ public final class ModNetwork {
         registrar.playToServer(ActionPayload.TYPE, ActionPayload.STREAM_CODEC, ModNetwork::onAction);
         registrar.playToServer(ColorPayload.TYPE, ColorPayload.STREAM_CODEC, ModNetwork::onColor);
         registrar.playToServer(DeviceModePayload.TYPE, DeviceModePayload.STREAM_CODEC, ModNetwork::onDeviceMode);
+        registrar.playToServer(DroneInputPayload.TYPE, DroneInputPayload.STREAM_CODEC, ModNetwork::onDroneInput);
+        registrar.playToClient(DronePayload.TYPE, DronePayload.STREAM_CODEC,
+                (payload, context) -> com.htdg9000.ironmod.client.DroneClient.handle(payload));
         registrar.playToClient(GearSyncPayload.TYPE, GearSyncPayload.STREAM_CODEC,
                 (payload, context) -> ClientGearState.update(payload));
         registrar.playToClient(BeamPayload.TYPE, BeamPayload.STREAM_CODEC,
@@ -39,6 +43,7 @@ public final class ModNetwork {
             case FIRE -> SuitManager.fire(player);
             case BEAM -> SuitManager.fireChestBeam(player);
             case FOLD -> SuitManager.toggleDevices(player);
+            case DRONE -> Drones.toggle(player);
             case STEALTH -> SuitManager.toggleStealth(player);
             case OPEN_GEAR -> {
                 if (player.isAlive() && !player.isSpectator()) {
@@ -66,6 +71,16 @@ public final class ModNetwork {
                 && menu.stillValid(player)) {
             menu.setDeviceMode(SuitData.Device.values()[Math.floorMod(payload.device(),
                     SuitData.Device.values().length)], payload.mode());
+        }
+    }
+
+    private static void onDroneInput(DroneInputPayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            var drone = SuitManager.gear(player).drone();
+            if (drone != null && !drone.isRemoved() && !drone.returning()) {
+                drone.steer(payload.forward(), payload.left(), payload.vertical(), payload.yaw(), payload.pitch(),
+                        payload.fast());
+            }
         }
     }
 

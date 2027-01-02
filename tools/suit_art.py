@@ -193,6 +193,12 @@ def pieces():
         Box("body", (-2, 2, -3.1), (4, 4, 1), g(".hh. hWWh hWWh .hh."), rows(1, "hhhh"), top=["hhhh"],
             inflate=(0.05, 0.05, 0.05)),
         *right_arm, *[mirrored(box) for box in right_arm],
+        # dron espia posado en el hombro derecho
+        Box("body", (-8, -3, -1), (3, 2, 3), g("BBB bbb"), g("BBB bbb"), top=rows(3, "BBB"), child="drone"),
+        Box("body", (-7, -2.5, -1.6), (1, 1, 1), ["W"], ["k"], top=["k"], child="drone"),
+        Box("body", (-9, -3.5, 0), (5, 1, 1), ["GGGGG"], ["g"], top=["GGGGG"], child="drone"),
+        Box("body", (-9.5, -4, -0.5), (2, 1, 2), ["gg"], ["gg"], top=["GG", "GG"], child="drone"),
+        Box("body", (-5.5, -4, -0.5), (2, 1, 2), ["gg"], ["gg"], top=["GG", "GG"], child="drone"),
         # emisores en las palmas
         *pair(Box("right_arm", (-2, 9.6, -1), (2, 1, 2), ["WW"], ["WW"], top=["WW", "WW"], child="blaster")),
         *[both for box in blaster_boxes() + heavy_boxes() for both in pair(box)],

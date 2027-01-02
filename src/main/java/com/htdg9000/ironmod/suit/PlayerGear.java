@@ -31,6 +31,19 @@ public class PlayerGear implements INBTSerializable<CompoundTag> {
     /** Ticks cargando la bomba del blaster pesado; -1 si no carga. No se guarda. */
     private int charge = -1;
 
+    /** El dron espia fuera del hombro; no se guarda. */
+    @Nullable
+    private com.htdg9000.ironmod.entity.SpyDrone drone;
+
+    @Nullable
+    public com.htdg9000.ironmod.entity.SpyDrone drone() {
+        return drone;
+    }
+
+    public void setDrone(@Nullable com.htdg9000.ironmod.entity.SpyDrone value) {
+        drone = value;
+    }
+
     public ItemStack artifact() {
         return artifact;
     }

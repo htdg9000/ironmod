@@ -43,7 +43,7 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     private static final String[] TAB_KEYS = {"modules", "customize", "extras"};
     /** El objeto que se dibuja atenuado en cada hueco vacio. */
     private static final SuitModule[] HINTS = {SuitModule.VISOR, SuitModule.PLATING,
-            SuitModule.STEALTH_DRONE, SuitModule.BLASTER, SuitModule.THRUSTER, null, null};
+            SuitModule.STEALTH_DRONE, SuitModule.BLASTER, SuitModule.THRUSTER, SuitModule.SPY_DRONE, null};
 
     private static final int[] PALETTE = {
             0xF9C552, 0xB98F45, 0xC46A45, 0x7A5230,

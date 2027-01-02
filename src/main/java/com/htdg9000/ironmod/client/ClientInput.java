@@ -24,6 +24,7 @@ public final class ClientInput {
     private static final KeyMapping GEAR = key("gear", GLFW.GLFW_KEY_J);
     private static final KeyMapping BEAM = key("beam", GLFW.GLFW_KEY_Z);
     private static final KeyMapping FOLD = key("fold", GLFW.GLFW_KEY_B);
+    private static final KeyMapping DRONE = key("drone", GLFW.GLFW_KEY_H);
 
     private static Button inventoryButton;
 
@@ -38,6 +39,7 @@ public final class ClientInput {
         event.register(GEAR);
         event.register(BEAM);
         event.register(FOLD);
+        event.register(DRONE);
     }
 
     public static void tick(ClientTickEvent.Post event) {
@@ -48,14 +50,22 @@ public final class ClientInput {
         while (ACTIVATE.consumeClick()) {
             send(ActionPayload.Action.ACTIVATE);
         }
+        while (DRONE.consumeClick()) {
+            send(ActionPayload.Action.DRONE);
+        }
+        // Pilotando el dron no se dispara
         while (FIRE.consumeClick()) {
-            send(ActionPayload.Action.FIRE);
+            if (!DroneClient.piloting()) {
+                send(ActionPayload.Action.FIRE);
+            }
         }
         while (STEALTH.consumeClick()) {
             send(ActionPayload.Action.STEALTH);
         }
         while (BEAM.consumeClick()) {
-            send(ActionPayload.Action.BEAM);
+            if (!DroneClient.piloting()) {
+                send(ActionPayload.Action.BEAM);
+            }
         }
         while (FOLD.consumeClick()) {
             send(ActionPayload.Action.FOLD);
@@ -63,6 +73,10 @@ public final class ClientInput {
         while (GEAR.consumeClick()) {
             send(ActionPayload.Action.OPEN_GEAR);
         }
+    }
+
+    static Component droneKeyName() {
+        return DRONE.getTranslatedKeyMessage();
     }
 
     /** Nombre de la tecla asignada ahora mismo para guardar los canones. */

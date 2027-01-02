@@ -145,6 +145,20 @@ def thruster_items():
     blaster_item("mega_thruster_module", boxes)
 
 
+def drone_item():
+    boxes = [
+        ([5.5, 6, 5], [10.5, 9.5, 11], "brass"),
+        ([6.5, 7, 4], [9.5, 9, 5], "dark"),
+        ([7, 7.5, 3.5], [9, 8.5, 4], "light"),
+        ([2, 8.5, 7.5], [14, 9.5, 8.5], "steel"),
+        ([7.5, 9.5, 8.5], [8.5, 11.5, 9.5], "steel"),
+        ([7.5, 11.5, 8.5], [8.5, 12, 9.5], "light"),
+    ]
+    for x in (0.5, 10.5):
+        boxes += [([x + 2, 9.5, 7.5], [x + 3, 10.5, 8.5], "dark"), ([x, 10.5, 5.5], [x + 5, 11, 10.5], "steel")]
+    blaster_item("spy_drone_module", boxes)
+
+
 def case_textures():
     images = suit_art.icon()
     layers = []
@@ -240,6 +254,7 @@ def module_textures():
         item_model(f"{name}_module", f"{name}_module")
     blaster_items()  # estos tienen modelo 3D en vez de icono plano
     thruster_items()
+    drone_item()
 
 
 # ---------------------------------------------------------------- bloques
@@ -396,6 +411,9 @@ def data():
     shaped("mega_thruster_module", ["BPB", "BXB", "F F"],
            {"B": brass, "P": mechanism, "X": "ironmod:thruster_module", "F": "minecraft:blaze_rod"})
 
+    shaped("spy_drone_module", ["F F", "BEB", " R "],
+           {"F": "minecraft:feather", "B": brass, "E": "minecraft:ender_pearl", "R": "minecraft:redstone"})
+
     blocks = ["ironmod:repair_table", "ironmod:suit_gantry", "ironmod:gantry_arm", "ironmod:small_gantry_arm"]
     for name in ("repair_table", "suit_gantry", "gantry_arm", "small_gantry_arm"):
         write_json(DATA / f"ironmod/loot_table/blocks/{name}.json", {
@@ -445,6 +463,13 @@ LANG = {
     "gui.ironmod.cannons.key": ("Retract with key [%s]", "Retraer con tecla [%s]"),
     "key.ironmod.fold": ("Fold suit devices", "Plegar los aparatos del traje"),
     "key.ironmod.beam": ("Fire chest beam", "Disparar el rayo del pecho"),
+    "item.ironmod.spy_drone_module": ("Spy Drone", "Dron espía"),
+    "tooltip.ironmod.module.spy_drone": ("A shoulder drone you can see through and fly", "Un dron de hombro por el que ver y que puedes pilotar"),
+    "key.ironmod.drone": ("Deploy or recall the spy drone", "Sacar o recoger el dron espía"),
+    "message.ironmod.no_spy_drone": ("Your suit has no spy drone", "Tu traje no lleva dron espía"),
+    "message.ironmod.drone_pilot": ("Spy drone: press %s to come back", "Dron espía: pulsa %s para volver"),
+    "message.ironmod.drone_destroyed": ("Your drone was destroyed: 3 minutes to rebuild", "Tu dron ha sido destruido: 3 minutos para reponerlo"),
+    "message.ironmod.drone_cooldown": ("Drone available in %s s", "Dron disponible en %s s"),
     "message.ironmod.no_beam": ("Your suit has no chest beam", "Tu traje no lleva rayo de pecho"),
     "tooltip.ironmod.module.chest_beam": ("Press Z: long beam that drains a lot of energy",
         "Pulsa Z: rayo largo que gasta mucha energía"),

@@ -174,6 +174,22 @@ public class IronModTests {
     }
 
     @GameTest(template = "empty")
+    public static void spyDroneBreaksAndCoolsDown(GameTestHelper helper) {
+        FakePlayer player = player(helper);
+        player.setItemInHand(InteractionHand.MAIN_HAND, caseWith(SuitModule.SPY_DRONE));
+        SuitManager.deploy(player, InteractionHand.MAIN_HAND);
+
+        com.htdg9000.ironmod.suit.Drones.toggle(player);
+        var drone = SuitManager.gear(player).drone();
+        helper.assertTrue(drone != null && SuitManager.gear(player).suit().droneAway(), "el dron no salio");
+        drone.hurt(helper.getLevel().damageSources().playerAttack(player), 10F);
+        helper.assertTrue(drone.isRemoved() && SuitManager.gear(player).drone() == null, "el dron aguanta demasiado");
+        com.htdg9000.ironmod.suit.Drones.toggle(player);
+        helper.assertTrue(SuitManager.gear(player).drone() == null, "salio otro sin esperar");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void fullInventoryBlocksDeploy(GameTestHelper helper) {
         FakePlayer player = player(helper);
         for (int i = 0; i < player.getInventory().items.size(); i++) {

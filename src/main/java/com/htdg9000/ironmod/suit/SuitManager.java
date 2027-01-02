@@ -223,6 +223,8 @@ public final class SuitManager {
         if (player.containerMenu instanceof SuitStationMenu menu && menu.isLocked()) {
             player.closeContainer();
         }
+        Drones.recall(player);
+        data = data.withDroneAway(false);
         gear.setSuit(null);
         gear.setSuitUp(-1);
         stopBeam(player, gear);
@@ -274,6 +276,7 @@ public final class SuitManager {
         tickSequence(player, gear);
         tickBeam(player, gear);
         tickCharge(player, gear);
+        Drones.tick(player);
         gear.setFlying(gear.suit() != null && player.getAbilities().flying);
         // Se lee despues del rayo para no pisar la energia que acaba de gastar
         SuitData data = gear.suit();

@@ -4,6 +4,7 @@ import com.htdg9000.ironmod.network.ModNetwork;
 import com.htdg9000.ironmod.registry.ModBlockEntities;
 import com.htdg9000.ironmod.registry.ModBlocks;
 import com.htdg9000.ironmod.registry.ModContent;
+import com.htdg9000.ironmod.registry.ModEntities;
 import com.htdg9000.ironmod.registry.ModItems;
 import com.htdg9000.ironmod.suit.SuitEvents;
 import com.simibubi.create.api.stress.BlockStressValues;
@@ -25,6 +26,7 @@ public class IronMod {
         ModItems.ITEMS.register(modBus);
         ModBlockEntities.TYPES.register(modBus);
         ModContent.MENUS.register(modBus);
+        ModEntities.TYPES.register(modBus);
         ModContent.TABS.register(modBus);
 
         modBus.addListener(ModNetwork::register);

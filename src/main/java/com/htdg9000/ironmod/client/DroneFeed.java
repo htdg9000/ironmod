@@ -65,6 +65,12 @@ final class DroneFeed {
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, feed.frameBufferId);
             GlStateManager._glBlitFrameBuffer(0, 0, main.width, main.height, 0, 0, width, height,
                     GL30.GL_COLOR_BUFFER_BIT, GL30.GL_LINEAR);
+            // El cielo se limpia con alfa 0 y el dibujado de la ventana saltaria esos puntos: todo opaco
+            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, feed.frameBufferId);
+            RenderSystem.colorMask(false, false, false, true);
+            RenderSystem.clearColor(0, 0, 0, 1);
+            RenderSystem.clear(GL30.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
+            RenderSystem.colorMask(true, true, true, true);
             ready = true;
         } finally {
             mc.setCameraEntity(drone);

@@ -17,7 +17,14 @@ import java.util.List;
  *                  (principal, secundario, luces)
  * @param modules   5 huecos de modulo ({@link ModuleSlot}); cadena vacia = hueco libre
  */
-public record SuitData(List<Integer> colors, List<String> modules, int integrity, int energy) {
+public record SuitData(List<Integer> colors, List<String> modules, int integrity, int energy,
+                       int cannon) {
+    /** Canones: se guardan solos, siempre fuera, o con su tecla. */
+    public static final int CANNON_AUTO = 0;
+    public static final int CANNON_OUT = 1;
+    public static final int CANNON_KEY = 2;
+    private static final int FOLDED = 4;
+
     public static final int PIECES = 4;
     public static final int ZONES = 3;
 
@@ -33,7 +40,8 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
             Codec.INT.listOf().fieldOf("colors").forGetter(SuitData::colors),
             Codec.STRING.listOf().fieldOf("modules").forGetter(SuitData::modules),
             Codec.INT.fieldOf("integrity").forGetter(SuitData::integrity),
-            Codec.INT.fieldOf("energy").forGetter(SuitData::energy)
+            Codec.INT.fieldOf("energy").forGetter(SuitData::energy),
+            Codec.INT.optionalFieldOf("cannon", CANNON_OUT).forGetter(SuitData::cannon)
     ).apply(instance, SuitData::new));
 
     public static final StreamCodec<ByteBuf, SuitData> STREAM_CODEC = StreamCodec.composite(
@@ -41,6 +49,7 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
             ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), SuitData::modules,
             ByteBufCodecs.VAR_INT, SuitData::integrity,
             ByteBufCodecs.VAR_INT, SuitData::energy,
+            ByteBufCodecs.VAR_INT, SuitData::cannon,
             SuitData::new);
 
     public SuitData {
@@ -57,7 +66,7 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
     }
 
     public static SuitData createDefault() {
-        return new SuitData(List.of(), List.of(), BASE_INTEGRITY, BASE_ENERGY);
+        return new SuitData(List.of(), List.of(), BASE_INTEGRITY, BASE_ENERGY, CANNON_OUT);
     }
 
     public int color(int piece, int zone) {
@@ -79,7 +88,7 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
                 copy.set(p * ZONES + zone, rgb & 0xFFFFFF);
             }
         }
-        return new SuitData(copy, modules, integrity, energy);
+        return new SuitData(copy, modules, integrity, energy, cannon);
     }
 
     @Nullable
@@ -99,6 +108,27 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
         return has(SuitModule.BLASTER) || has(SuitModule.HEAVY_BLASTER);
     }
 
+    public int cannonMode() {
+        return cannon & 3;
+    }
+
+    /** Guardados con la tecla; solo cuenta en el modo de tecla. */
+    public boolean cannonFolded() {
+        return (cannon & FOLDED) != 0;
+    }
+
+    public SuitData withCannon(int value) {
+        return new SuitData(colors, modules, integrity, energy, value);
+    }
+
+    public SuitData withCannonMode(int mode) {
+        return mode < CANNON_AUTO || mode > CANNON_KEY ? this : withCannon(mode);
+    }
+
+    public SuitData toggleCannonFolded() {
+        return withCannon(cannon ^ FOLDED);
+    }
+
     public int maxIntegrity() {
         return BASE_INTEGRITY + (has(SuitModule.PLATING) ? PLATING_BONUS : 0);
     }
@@ -108,21 +138,21 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
     }
 
     public SuitData withIntegrity(int value) {
-        return new SuitData(colors, modules, Math.max(0, Math.min(value, maxIntegrity())), energy);
+        return new SuitData(colors, modules, Math.max(0, Math.min(value, maxIntegrity())), energy, cannon);
     }
 
     public SuitData withEnergy(int value) {
-        return new SuitData(colors, modules, integrity, Math.max(0, Math.min(value, maxEnergy())));
+        return new SuitData(colors, modules, integrity, Math.max(0, Math.min(value, maxEnergy())), cannon);
     }
 
     /** Quita los modulos sin recortar resistencia ni energia (se usa dentro de la estacion). */
     public SuitData withoutModules() {
-        return new SuitData(colors, List.of(), integrity, energy);
+        return new SuitData(colors, List.of(), integrity, energy, cannon);
     }
 
     /** Instala los modulos y recorta resistencia y energia a los nuevos maximos. */
     public SuitData withModules(List<String> newModules) {
-        SuitData next = new SuitData(colors, newModules, integrity, energy);
+        SuitData next = new SuitData(colors, newModules, integrity, energy, cannon);
         return next.withIntegrity(next.integrity).withEnergy(next.energy);
     }
 }

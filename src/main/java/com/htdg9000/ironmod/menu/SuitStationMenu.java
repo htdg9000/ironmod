@@ -126,6 +126,15 @@ public class SuitStationMenu extends AbstractContainerMenu {
         }
     }
 
+    public void setCannonMode(int mode) {
+        if (hasCase()) {
+            ItemStack stack = container.getItem(0);
+            SuitCaseItem.setData(stack, SuitCaseItem.data(stack).withCannonMode(mode));
+            container.setChanged();
+            broadcastChanges();
+        }
+    }
+
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
         Slot slot = slots.get(index);

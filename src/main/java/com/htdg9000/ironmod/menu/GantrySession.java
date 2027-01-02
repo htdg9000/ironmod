@@ -42,7 +42,7 @@ public final class GantrySession {
                 next = next.withColor(piece, zone, edited.color(piece, zone));
             }
         }
-        SuitManager.updateWornSuit(player, next);
+        SuitManager.updateWornSuit(player, next.withCannon(edited.cannon()));
     }
 
     private GantrySession() {

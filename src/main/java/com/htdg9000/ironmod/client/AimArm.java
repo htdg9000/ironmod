@@ -34,7 +34,18 @@ public final class AimArm {
 
     private static final Map<Integer, Aim> AIMS = new HashMap<>();
 
+    /** Hasta cuando se sigue usando cada brazo. */
+    private static final Map<Integer, Long> USED = new HashMap<>();
+
+    /** Si ese brazo esta disparando o acaba de hacerlo. */
+    static boolean inUse(int entityId, boolean left) {
+        Minecraft mc = Minecraft.getInstance();
+        Long until = USED.get(entityId * 2 + (left ? 1 : 0));
+        return mc.level != null && until != null && mc.level.getGameTime() < until;
+    }
+
     static void clear() {
+        USED.clear();
         AIMS.clear();
     }
 
@@ -42,6 +53,7 @@ public final class AimArm {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null) {
             AIMS.put(entityId, new Aim(side < 0, charge, mc.level.getGameTime(), ticks));
+            USED.put(entityId * 2 + (side < 0 ? 1 : 0), mc.level.getGameTime() + ticks + 20);
         }
     }
 

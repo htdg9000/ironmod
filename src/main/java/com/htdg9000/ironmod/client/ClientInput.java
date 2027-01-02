@@ -23,6 +23,7 @@ public final class ClientInput {
     private static final KeyMapping STEALTH = key("stealth", GLFW.GLFW_KEY_V);
     private static final KeyMapping GEAR = key("gear", GLFW.GLFW_KEY_J);
     private static final KeyMapping BEAM = key("beam", GLFW.GLFW_KEY_Z);
+    private static final KeyMapping FOLD = key("fold", GLFW.GLFW_KEY_B);
 
     private static Button inventoryButton;
 
@@ -36,6 +37,7 @@ public final class ClientInput {
         event.register(STEALTH);
         event.register(GEAR);
         event.register(BEAM);
+        event.register(FOLD);
     }
 
     public static void tick(ClientTickEvent.Post event) {
@@ -55,9 +57,17 @@ public final class ClientInput {
         while (BEAM.consumeClick()) {
             send(ActionPayload.Action.BEAM);
         }
+        while (FOLD.consumeClick()) {
+            send(ActionPayload.Action.FOLD);
+        }
         while (GEAR.consumeClick()) {
             send(ActionPayload.Action.OPEN_GEAR);
         }
+    }
+
+    /** Nombre de la tecla asignada ahora mismo para guardar los canones. */
+    static Component foldKeyName() {
+        return FOLD.getTranslatedKeyMessage();
     }
 
     private static void send(ActionPayload.Action action) {

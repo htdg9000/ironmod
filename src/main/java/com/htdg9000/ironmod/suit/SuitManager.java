@@ -458,6 +458,18 @@ public final class SuitManager {
         }
     }
 
+    /** Tecla de plegado: guarda o saca los canones, si el traje esta en ese modo. */
+    public static void toggleCannons(ServerPlayer player) {
+        SuitData data = gear(player).suit();
+        if (player.isSpectator() || !player.isAlive() || data == null || !data.hasBlaster()
+                || data.cannonMode() != SuitData.CANNON_KEY) {
+            return;
+        }
+        SuitData next = data.toggleCannonFolded();
+        updateWornSuit(player, next);
+        sound(player, next.cannonFolded() ? SoundEvents.PISTON_CONTRACT : SoundEvents.PISTON_EXTEND, 0.5F, 1.7F);
+    }
+
     /** Tecla de disparo: usa el blaster del traje o, si no hay, la pulsera. */
     public static void fire(ServerPlayer player) {
         if (player.isSpectator() || !player.isAlive()) {

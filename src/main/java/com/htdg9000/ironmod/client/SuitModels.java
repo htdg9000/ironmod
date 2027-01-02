@@ -5,8 +5,6 @@ import com.htdg9000.ironmod.suit.SuitModule;
 import com.htdg9000.ironmod.IronMod;
 import com.htdg9000.ironmod.item.SuitCaseItem;
 import com.htdg9000.ironmod.item.SuitPieceItem;
-import com.htdg9000.ironmod.network.ClientGearState;
-import com.htdg9000.ironmod.network.GearSyncPayload;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
@@ -55,15 +53,15 @@ public final class SuitModels {
                 Minecraft.getInstance().getEntityModels().bakeLayer(LAYERS.get(key)), key));
         model.animate(SuitUpAnimation.age(entity));
         if (slot == EquipmentSlot.CHEST) {
-            // El emisor del antebrazo solo se ve con un blaster instalado o el guantelete sacado
-            GearSyncPayload state = ClientGearState.get(entity.getId());
             SuitData data = SuitCaseItem.data(stack);
             // Los repulsores de las palmas vienen de serie
             model.rightArm.getChild("blaster").visible = true;
             model.leftArm.getChild("blaster").visible = true;
-            for (ModelPart arm : new ModelPart[]{model.rightArm, model.leftArm}) {
-                arm.getChild("cannon").visible = data.has(SuitModule.BLASTER);
-                arm.getChild("heavy_cannon").visible = data.has(SuitModule.HEAVY_BLASTER);
+            for (boolean left : new boolean[]{false, true}) {
+                ModelPart arm = left ? model.leftArm : model.rightArm;
+                float out = CannonFold.out(entity, data, left);
+                CannonFold.apply(arm.getChild("cannon"), data.has(SuitModule.BLASTER), out);
+                CannonFold.apply(arm.getChild("heavy_cannon"), data.has(SuitModule.HEAVY_BLASTER), out);
             }
         }
         return model;

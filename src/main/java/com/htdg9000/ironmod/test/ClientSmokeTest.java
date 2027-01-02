@@ -219,6 +219,26 @@ public final class ClientSmokeTest {
         pause("tras el tiro", 30, () -> look(mc, CameraType.THIRD_PERSON_BACK, 0, 15));
         photo(mc, "blaster_tercera_espalda", 3, () -> onServer(SuitManager::fire));
         pause("primera persona otra vez", 30, () -> look(mc, CameraType.FIRST_PERSON, 0, 3));
+        String[] fold = {"blaster_plegado", "blaster_desplegado"};
+        pause("canones retraidos", 30, () -> {
+            look(mc, CameraType.THIRD_PERSON_FRONT, 30, 5);
+            onServer(player -> SuitManager.updateWornSuit(player,
+                    SuitManager.gear(player).suit().withCannonMode(SuitData.CANNON_AUTO)));
+        });
+        photo(mc, fold[0], 30, () -> { });
+        photo(mc, fold[1], 6, () -> onServer(SuitManager::fire));
+        pause("canones con tecla", 40, () -> {
+            onServer(player -> SuitManager.updateWornSuit(player,
+                    SuitManager.gear(player).suit().withCannonMode(SuitData.CANNON_KEY)));
+        });
+        pause("pulsar la tecla de plegar", 20, () -> onServer(SuitManager::toggleCannons));
+        pause("comprobar plegado", 10, () -> {
+            check(com.htdg9000.ironmod.item.SuitCaseItem.data(mc.player.getItemBySlot(EquipmentSlot.CHEST))
+                    .cannonFolded(), "la tecla no plego los canones");
+            onServer(player -> SuitManager.updateWornSuit(player,
+                    SuitManager.gear(player).suit().withCannonMode(SuitData.CANNON_OUT)));
+        });
+        pause("primera persona tras plegar", 20, () -> look(mc, CameraType.FIRST_PERSON, 0, 3));
         pause("blaster pesado", 30, () -> onServer(player -> {
             List<String> modules = new ArrayList<>(SuitManager.gear(player).suit().modules());
             modules.set(SuitModule.HEAVY_BLASTER.slot().ordinal(), SuitModule.HEAVY_BLASTER.key());
@@ -264,12 +284,13 @@ public final class ClientSmokeTest {
                     level.setBlockAndUpdate(cog, AllBlocks.COGWHEEL.getDefaultState()
                             .setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
                     player.setItemInHand(InteractionHand.MAIN_HAND,
-                            SuitCaseItem.create(SuitData.createDefault().withModules(List.of("visor", "", "", "", ""))));
+                            SuitCaseItem.create(SuitData.createDefault().withModules(List.of("visor", "", "", "blaster", ""))));
                     check(SuitManager.deploy(player, InteractionHand.MAIN_HAND), "no se desplego en el portico");
                     player.teleportTo(gantry.getX() + 0.5, gantry.getY() + 0.3, gantry.getZ() + 0.5);
                 }),
                 () -> mc.screen instanceof SuitStationScreen, 30, 600);
         photo(mc, "editor_modulos", 30, () -> { });
+        photo(mc, "editor_canones", 20, () -> ((SuitStationScreen) mc.screen).showDevices());
         photo(mc, "editor_personalizar", 20, () -> ((SuitStationScreen) mc.screen).showTab(1));
         photo(mc, "editor_integridad", 20, () -> ((SuitStationScreen) mc.screen).showIntegrityHud());
         photo(mc, "editor_energia", 20, () -> ((SuitStationScreen) mc.screen).showEnergyHud());

@@ -16,6 +16,7 @@ public final class ModNetwork {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(ActionPayload.TYPE, ActionPayload.STREAM_CODEC, ModNetwork::onAction);
         registrar.playToServer(ColorPayload.TYPE, ColorPayload.STREAM_CODEC, ModNetwork::onColor);
+        registrar.playToServer(CannonModePayload.TYPE, CannonModePayload.STREAM_CODEC, ModNetwork::onCannonMode);
         registrar.playToClient(GearSyncPayload.TYPE, GearSyncPayload.STREAM_CODEC,
                 (payload, context) -> ClientGearState.update(payload));
         registrar.playToClient(BeamPayload.TYPE, BeamPayload.STREAM_CODEC,
@@ -36,6 +37,7 @@ public final class ModNetwork {
             case ACTIVATE -> SuitManager.activate(player);
             case FIRE -> SuitManager.fire(player);
             case BEAM -> SuitManager.fireChestBeam(player);
+            case FOLD -> SuitManager.toggleCannons(player);
             case STEALTH -> SuitManager.toggleStealth(player);
             case OPEN_GEAR -> {
                 if (player.isAlive() && !player.isSpectator()) {
@@ -53,6 +55,15 @@ public final class ModNetwork {
                 && menu.containerId == payload.containerId()
                 && menu.stillValid(player)) {
             menu.paint(payload.piece(), payload.zone(), payload.color());
+        }
+    }
+
+    private static void onCannonMode(CannonModePayload payload, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player
+                && player.containerMenu instanceof SuitStationMenu menu
+                && menu.containerId == payload.containerId()
+                && menu.stillValid(player)) {
+            menu.setCannonMode(payload.mode());
         }
     }
 

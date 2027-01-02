@@ -332,6 +332,16 @@ public final class ClientSmokeTest {
             }
         });
         photo(mc, "editor_aparatos", 20, () -> { });
+        // Y el secundario de cada uno, sin tocar el del traje
+        pause("pintar el secundario", 20, () -> {
+            int id = ((SuitStationScreen) mc.screen).getMenu().containerId;
+            int[] colors = {0x7FF0E6, 0xC052B0, 0xD6372E};
+            for (int i = 0; i < colors.length; i++) {
+                PacketDistributor.sendToServer(new com.htdg9000.ironmod.network.ColorPayload(id,
+                        SuitData.CANNON_PIECE + i, 1, colors[i]));
+            }
+        });
+        photo(mc, "editor_secundario", 20, () -> { });
         photo(mc, "editor_integridad", 20, () -> ((SuitStationScreen) mc.screen).showIntegrityHud());
         photo(mc, "editor_energia", 20, () -> ((SuitStationScreen) mc.screen).showEnergyHud());
         pause("cerrar portico", 10, () -> mc.player.closeContainer());

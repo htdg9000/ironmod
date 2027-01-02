@@ -1,5 +1,6 @@
 package com.htdg9000.ironmod.client;
 
+import com.htdg9000.ironmod.suit.SuitData;
 import com.htdg9000.ironmod.suit.SuitSequence;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -7,6 +8,9 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** Una pieza del traje cuyas placas pueden estar aun volando hacia su sitio. */
 final class SuitModel extends HumanoidModel<LivingEntity> {
@@ -18,9 +22,30 @@ final class SuitModel extends HumanoidModel<LivingEntity> {
     private final EquipmentSlot slot;
     private float age = SuitSequence.END;
 
+    /** Una parte que se pinta con su propio color. */
+    private record Device(ModelPart parent, ModelPart part, int piece) {
+    }
+
+    private final List<Device> devices = new ArrayList<>();
+
     SuitModel(ModelPart root, EquipmentSlot slot) {
         super(root);
         this.slot = slot;
+        for (ModelPart arm : new ModelPart[]{rightArm, leftArm}) {
+            device(arm, "cannon", SuitData.CANNON_PIECE);
+            device(arm, "heavy_cannon", SuitData.CANNON_PIECE);
+        }
+        for (ModelPart leg : new ModelPart[]{rightLeg, leftLeg}) {
+            device(leg, "thruster", SuitData.THRUSTER_PIECE);
+            device(leg, "mega_thruster", SuitData.THRUSTER_PIECE);
+        }
+        device(body, "drone", SuitData.DRONE_PIECE);
+    }
+
+    private void device(ModelPart parent, String name, int piece) {
+        if (parent.hasChild(name)) {
+            devices.add(new Device(parent, parent.getChild(name), piece));
+        }
     }
 
     void animate(float age) {
@@ -41,8 +66,20 @@ final class SuitModel extends HumanoidModel<LivingEntity> {
 
     @Override
     public void renderToBuffer(PoseStack pose, VertexConsumer consumer, int light, int overlay, int color) {
+        // Los aparatos van aparte, cada uno con su color; salen al terminar de vestirse
+        List<Device> shown = devices.stream().filter(device -> device.part().visible).toList();
+        shown.forEach(device -> device.part().visible = false);
         if (age >= SuitSequence.END) {
             super.renderToBuffer(pose, consumer, light, overlay, color);
+            for (Device device : shown) {
+                device.part().visible = true;
+                if (device.parent().visible) {
+                    pose.pushPose();
+                    device.parent().translateAndRotate(pose);
+                    device.part().render(pose, consumer, light, overlay, SuitModels.deviceTint(device.piece()));
+                    pose.popPose();
+                }
+            }
             return;
         }
         // Unidades del modelo: x a los lados, y hacia abajo, z hacia la espalda (la tapa del maletin)
@@ -55,6 +92,7 @@ final class SuitModel extends HumanoidModel<LivingEntity> {
                 feet ? -10 : -3, feet ? 1 : 10, feet ? 0 : 7, pose, consumer, light, overlay, color);
         fly(leftLeg, feet ? SuitSequence.LEFT_BOOT : SuitSequence.LEFT_LEG,
                 feet ? 10 : 3, feet ? 1 : 10, feet ? 0 : 7, pose, consumer, light, overlay, color);
+        shown.forEach(device -> device.part().visible = true);
     }
 
     /** Dibuja una parte que viene desde (dx, dy, dz), se pasa un poco y asienta. */

@@ -312,7 +312,7 @@ public final class ClientSmokeTest {
                     level.setBlockAndUpdate(cog, AllBlocks.COGWHEEL.getDefaultState()
                             .setValue(BlockStateProperties.AXIS, Direction.Axis.Y));
                     player.setItemInHand(InteractionHand.MAIN_HAND,
-                            SuitCaseItem.create(SuitData.createDefault().withModules(List.of("visor", "", "", "blaster", "thruster"))));
+                            SuitCaseItem.create(SuitData.createDefault().withModules(List.of("visor", "", "", "blaster", "thruster", "spy_drone"))));
                     check(SuitManager.deploy(player, InteractionHand.MAIN_HAND), "no se desplego en el portico");
                     player.teleportTo(gantry.getX() + 0.5, gantry.getY() + 0.3, gantry.getZ() + 0.5);
                 }),
@@ -322,6 +322,16 @@ public final class ClientSmokeTest {
         photo(mc, "editor_propulsores", 20, () -> ((SuitStationScreen) mc.screen)
                 .showDevices(com.htdg9000.ironmod.suit.ModuleSlot.FEET));
         photo(mc, "editor_personalizar", 20, () -> ((SuitStationScreen) mc.screen).showTab(1));
+        pause("pintar los aparatos", 20, () -> {
+            SuitStationScreen screen = (SuitStationScreen) mc.screen;
+            int id = screen.getMenu().containerId;
+            int[] colors = {0xD6372E, 0x3C6FD1, 0x5E9B34};
+            for (int i = 0; i < colors.length; i++) {
+                PacketDistributor.sendToServer(new com.htdg9000.ironmod.network.ColorPayload(id,
+                        SuitData.CANNON_PIECE + i, 0, colors[i]));
+            }
+        });
+        photo(mc, "editor_aparatos", 20, () -> { });
         photo(mc, "editor_integridad", 20, () -> ((SuitStationScreen) mc.screen).showIntegrityHud());
         photo(mc, "editor_energia", 20, () -> ((SuitStationScreen) mc.screen).showEnergyHud());
         pause("cerrar portico", 10, () -> mc.player.closeContainer());

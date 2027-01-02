@@ -55,13 +55,15 @@ def item_model(name, *layers):
 
 def blaster_item(name, boxes):
     """Modelo 3D del blaster como objeto: cada caja de un color liso con cantos claros y oscuros."""
-    colors = {"brass": (232, 190, 98), "steel": (172, 176, 182), "dark": (88, 90, 98), "light": (200, 255, 246)}
+    # laton, gris y luz van en gris claro y se tiñen con las tres zonas de color; lo oscuro no
+    colors = {"brass": (232, 232, 232), "steel": (232, 232, 232), "dark": (88, 90, 98), "light": (240, 240, 240)}
+    tints = {"brass": 0, "steel": 1, "light": 2}
     atlas = Image.new("RGBA", (16, 16), CLEAR)
     uvs = {}
     for index, (key, base) in enumerate(colors.items()):
         x = index * 4
         for j in range(4):
-            factor = 1.22 if j == 0 else 0.72 if j == 3 else 1.0
+            factor = 1.1 if j == 0 else 0.72 if j == 3 else 1.0
             for i in range(4):
                 atlas.putpixel((x + i, j), (*(min(255, int(c * factor)) for c in base), 255))
         uvs[key] = [x, 0, x + 4, 4]
@@ -70,6 +72,9 @@ def blaster_item(name, boxes):
     for start, end, color in boxes:
         faces = {side: {"uv": [uvs[color][0], 0, uvs[color][2], 1] if side == "up" else uvs[color],
                         "texture": "#all"} for side in ("north", "south", "east", "west", "up", "down")}
+        if color in tints:
+            for face in faces.values():
+                face["tintindex"] = tints[color]
         element = {"from": start, "to": end, "faces": faces}
         if color == "light":
             element["neoforge_data"] = {"block_light": 15, "sky_light": 15}
@@ -455,6 +460,9 @@ LANG = {
     "gui.ironmod.hud.energy": ("Energy", "Energía"),
     "gui.ironmod.hud.integrity": ("Integrity", "Integridad"),
     "gui.ironmod.tab.extras": ("Extra options", "Opciones extra"),
+    "gui.ironmod.piece.cannons": ("Cannons", "Cañones"),
+    "gui.ironmod.piece.thrusters": ("Thrusters", "Propulsores"),
+    "gui.ironmod.piece.drone": ("Drone", "Dron"),
     "gui.ironmod.thrusters": ("Thrusters", "Propulsores"),
     "gui.ironmod.extras.none": ("No extra options", "Sin opciones extra"),
     "gui.ironmod.cannons": ("Arm cannons", "Cañones de los brazos"),

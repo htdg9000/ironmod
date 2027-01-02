@@ -48,6 +48,19 @@ public final class SuitModels {
         MODELS.clear();
     }
 
+    /** Lo que se esta dibujando ahora: lo necesitan los aparatos para teñirse. */
+    private static SuitData drawing = SuitData.createDefault();
+    private static int layer;
+
+    static void drawingLayer(ItemStack stack, int index) {
+        drawing = SuitCaseItem.data(stack);
+        layer = index;
+    }
+
+    static int deviceTint(int piece) {
+        return tint(drawing, piece, layer);
+    }
+
     static HumanoidModel<LivingEntity> get(LivingEntity entity, ItemStack stack, EquipmentSlot slot) {
         SuitModel model = MODELS.computeIfAbsent(slot, key -> new SuitModel(
                 Minecraft.getInstance().getEntityModels().bakeLayer(LAYERS.get(key)), key));
@@ -157,11 +170,25 @@ public final class SuitModels {
     }
 
     private static void draw(ModelPart part, ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light) {
-        for (int layer = 0; layer < TEXTURE_LAYERS.length; layer++) {
+        SuitData data = SuitCaseItem.data(stack);
+        ModelPart[] cannons = {part.getChild("cannon"), part.getChild("heavy_cannon")};
+        boolean[] shown = {cannons[0].visible, cannons[1].visible};
+        for (int index = 0; index < TEXTURE_LAYERS.length; index++) {
             VertexConsumer consumer = buffers.getBuffer(
-                    RenderType.armorCutoutNoCull(texture(EquipmentSlot.CHEST, TEXTURE_LAYERS[layer])));
+                    RenderType.armorCutoutNoCull(texture(EquipmentSlot.CHEST, TEXTURE_LAYERS[index])));
+            cannons[0].visible = cannons[1].visible = false;
             part.render(pose, consumer, light, OverlayTexture.NO_OVERLAY,
-                    tint(stack, EquipmentSlot.CHEST, layer));
+                    tint(stack, EquipmentSlot.CHEST, index));
+            for (int i = 0; i < cannons.length; i++) {
+                cannons[i].visible = shown[i];
+                if (shown[i]) {
+                    pose.pushPose();
+                    part.translateAndRotate(pose);
+                    cannons[i].render(pose, consumer, light, OverlayTexture.NO_OVERLAY,
+                            tint(data, SuitData.CANNON_PIECE, index));
+                    pose.popPose();
+                }
+            }
         }
     }
 

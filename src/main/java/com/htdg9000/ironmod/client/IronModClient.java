@@ -11,6 +11,9 @@ import com.htdg9000.ironmod.block.SuitCaseBlockEntity;
 import com.htdg9000.ironmod.item.SuitCaseItem;
 import com.htdg9000.ironmod.registry.ModBlocks;
 import com.htdg9000.ironmod.network.ClientGearState;
+import java.util.Map;
+import com.htdg9000.ironmod.suit.SuitModule;
+import com.htdg9000.ironmod.suit.SuitData;
 import com.htdg9000.ironmod.registry.ModEntities;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
@@ -153,6 +156,14 @@ public class IronModClient {
             return SuitModels.tint(SuitCaseItem.data(stack), 1, layer);
         }, ModItems.SUIT_CASE.get(), ModItems.SUIT_HELMET.get(), ModItems.SUIT_CHESTPLATE.get(),
                 ModItems.SUIT_LEGGINGS.get(), ModItems.SUIT_BOOTS.get());
+        // Los modulos con modelo 3D: de serie con los colores de fabrica; el dron en vuelo, con los suyos
+        Map.of(SuitModule.BLASTER, SuitData.CANNON_PIECE, SuitModule.HEAVY_BLASTER, SuitData.CANNON_PIECE,
+                SuitModule.THRUSTER, SuitData.THRUSTER_PIECE, SuitModule.MEGA_THRUSTER, SuitData.THRUSTER_PIECE,
+                SuitModule.SPY_DRONE, SuitData.DRONE_PIECE).forEach((module, piece) -> event.register(
+                (stack, zone) -> {
+                    SuitData data = stack.get(ModContent.SUIT_DATA.get());
+                    return 0xFF000000 | (data == null ? SuitData.defaultColor(zone) : data.color(piece, zone));
+                }, ModItems.MODULES.get(module).get()));
     }
 
     private static void armorColors(RegisterClientExtensionsEvent event) {
@@ -166,6 +177,7 @@ public class IronModClient {
             @Override
             public int getArmorLayerTintColor(ItemStack stack, LivingEntity entity, ArmorMaterial.Layer layer,
                                               int layerIdx, int fallbackColor) {
+                SuitModels.drawingLayer(stack, layerIdx);
                 // Nucleo y visor apagados hasta que termina de vestirse
                 if (layerIdx == 2 && !SuitSequence.lit(SuitUpAnimation.age(entity))) {
                     return 0xFF303438;

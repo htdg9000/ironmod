@@ -41,6 +41,14 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
     }
 
     public static final int PIECES = 4;
+    /** Los aparatos se pintan como piezas aparte. */
+    public static final int CANNON_PIECE = 4;
+    public static final int THRUSTER_PIECE = 5;
+    public static final int DRONE_PIECE = 6;
+    public static final int PAINTABLE = 7;
+    /** Un aparato sin color propio lleva el de la pieza en la que va. */
+    public static final int INHERIT = 1 << 24;
+    private static final int[] PARENT = {1, 3, 1};
     public static final int ZONES = 3;
 
     public static final int BASE_INTEGRITY = 400;
@@ -68,9 +76,11 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
             SuitData::new);
 
     public SuitData {
-        List<Integer> fixedColors = new ArrayList<>(PIECES * ZONES);
-        for (int i = 0; i < PIECES * ZONES; i++) {
-            fixedColors.add(i < colors.size() ? colors.get(i) & 0xFFFFFF : DEFAULT_ZONE_COLORS[i % ZONES]);
+        List<Integer> fixedColors = new ArrayList<>(PAINTABLE * ZONES);
+        for (int i = 0; i < PAINTABLE * ZONES; i++) {
+            boolean device = i >= PIECES * ZONES;
+            int color = i < colors.size() ? colors.get(i) : device ? INHERIT : DEFAULT_ZONE_COLORS[i % ZONES];
+            fixedColors.add(device && color == INHERIT ? INHERIT : color & 0xFFFFFF);
         }
         List<String> fixedModules = new ArrayList<>();
         for (int i = 0; i < ModuleSlot.values().length; i++) {
@@ -85,7 +95,8 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
     }
 
     public int color(int piece, int zone) {
-        return colors.get(piece * ZONES + zone);
+        int color = colors.get(piece * ZONES + zone);
+        return color == INHERIT ? colors.get(PARENT[piece - PIECES] * ZONES + zone) : color;
     }
 
     /** @param piece indice de pieza, o -1 para pintar todas */
@@ -93,17 +104,24 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
         return DEFAULT_ZONE_COLORS[zone];
     }
 
+    /** Pintar todo (-1) deja ademas los aparatos siguiendo a sus piezas. */
     public SuitData withColor(int piece, int zone, int rgb) {
-        if (zone < 0 || zone >= ZONES || piece < -1 || piece >= PIECES) {
+        if (zone < 0 || zone >= ZONES || piece < -1 || piece >= PAINTABLE) {
             return this;
         }
         List<Integer> copy = new ArrayList<>(colors);
-        for (int p = 0; p < PIECES; p++) {
-            if (piece == -1 || piece == p) {
-                copy.set(p * ZONES + zone, rgb & 0xFFFFFF);
+        for (int p = 0; p < PAINTABLE; p++) {
+            if (piece == p) {
+                copy.set(p * ZONES + zone, p >= PIECES && rgb == INHERIT ? INHERIT : rgb & 0xFFFFFF);
+            } else if (piece == -1) {
+                copy.set(p * ZONES + zone, p < PIECES ? rgb & 0xFFFFFF : INHERIT);
             }
         }
         return new SuitData(copy, modules, integrity, energy, folds);
+    }
+
+    public SuitData withColors(List<Integer> newColors) {
+        return new SuitData(newColors, modules, integrity, energy, folds);
     }
 
     @Nullable

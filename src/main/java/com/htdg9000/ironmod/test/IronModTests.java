@@ -190,6 +190,18 @@ public class IronModTests {
     }
 
     @GameTest(template = "empty")
+    public static void devicesHaveTheirOwnColors(GameTestHelper helper) {
+        SuitData data = SuitData.createDefault().withColor(1, 0, 0x112233);
+        helper.assertTrue(data.color(SuitData.CANNON_PIECE, 0) == 0x112233, "el canon no sigue al pecho");
+        data = data.withColor(SuitData.CANNON_PIECE, 0, 0x445566);
+        helper.assertTrue(data.color(SuitData.CANNON_PIECE, 0) == 0x445566 && data.color(1, 0) == 0x112233,
+                "el color del canon no va aparte");
+        data = data.withColor(-1, 0, 0x778899);
+        helper.assertTrue(data.color(SuitData.CANNON_PIECE, 0) == 0x778899, "pintar todo no alcanza al canon");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
     public static void fullInventoryBlocksDeploy(GameTestHelper helper) {
         FakePlayer player = player(helper);
         for (int i = 0; i < player.getInventory().items.size(); i++) {

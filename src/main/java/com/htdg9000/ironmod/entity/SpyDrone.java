@@ -2,6 +2,8 @@ package com.htdg9000.ironmod.entity;
 
 import com.htdg9000.ironmod.suit.Drones;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -22,6 +24,10 @@ public class SpyDrone extends Entity {
     /** Ticks subiendo solo al salir del hombro. */
     private static final int LAUNCH = 12;
 
+    /** El piloto, para que el cliente sepa de que color pintarlo. */
+    private static final EntityDataAccessor<Integer> PILOT =
+            SynchedEntityData.defineId(SpyDrone.class, EntityDataSerializers.INT);
+
     @Nullable
     private UUID owner;
     private float health = MAX_HEALTH;
@@ -39,8 +45,13 @@ public class SpyDrone extends Entity {
         super(type, level);
     }
 
-    public void setOwner(UUID id) {
-        owner = id;
+    public void setOwner(Entity pilot) {
+        owner = pilot.getUUID();
+        entityData.set(PILOT, pilot.getId());
+    }
+
+    public int pilotId() {
+        return entityData.get(PILOT);
     }
 
     public boolean returning() {
@@ -150,6 +161,7 @@ public class SpyDrone extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(PILOT, -1);
     }
 
     @Override

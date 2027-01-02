@@ -49,7 +49,7 @@ public final class Drones {
             return;
         }
         drone = new SpyDrone(ModEntities.SPY_DRONE.get(), player.level());
-        drone.setOwner(player.getUUID());
+        drone.setOwner(player);
         drone.moveTo(SpyDrone.dock(player).x, SpyDrone.dock(player).y, SpyDrone.dock(player).z,
                 player.getYRot(), player.getXRot());
         player.level().addFreshEntity(drone);

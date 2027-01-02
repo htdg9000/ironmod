@@ -36,12 +36,7 @@ public final class GantrySession {
         for (int i = 1; i < SuitStationContainer.SIZE; i++) {
             modules.add(container.getItem(i).getItem() instanceof SuitModuleItem item ? item.module().key() : "");
         }
-        SuitData next = worn.withModules(modules);
-        for (int piece = 0; piece < SuitData.PIECES; piece++) {
-            for (int zone = 0; zone < SuitData.ZONES; zone++) {
-                next = next.withColor(piece, zone, edited.color(piece, zone));
-            }
-        }
+        SuitData next = worn.withModules(modules).withColors(edited.colors());
         SuitManager.updateWornSuit(player, next.withFolds(edited.folds()));
     }
 

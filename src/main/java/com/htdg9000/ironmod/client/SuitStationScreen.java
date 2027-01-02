@@ -38,7 +38,7 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     private static final EquipmentSlot[] ARMOR = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
-    private static final String[] PIECE_KEYS = {"all", "head", "chest", "legs", "feet"};
+    private static final String[] PIECE_KEYS = {"all", "head", "chest", "legs", "feet", "cannons", "thrusters", "drone"};
     private static final String[] ZONE_KEYS = {"primary", "secondary", "lights"};
     private static final String[] TAB_KEYS = {"modules", "customize", "extras"};
     /** El objeto que se dibuja atenuado en cada hueco vacio. */
@@ -235,6 +235,21 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
         }
     }
 
+    /** Lo que se puede pintar: el traje y los aparatos que lleve puestos. Los indices van desde -1. */
+    private List<Integer> paintable() {
+        List<Integer> pieces = new ArrayList<>(List.of(-1, 0, 1, 2, 3));
+        if (device(ModuleSlot.ARMS) != null) {
+            pieces.add(SuitData.CANNON_PIECE);
+        }
+        if (device(ModuleSlot.FEET) != null) {
+            pieces.add(SuitData.THRUSTER_PIECE);
+        }
+        if (!menu.slots.get(1 + ModuleSlot.SHOULDERS.ordinal()).getItem().isEmpty()) {
+            pieces.add(SuitData.DRONE_PIECE);
+        }
+        return pieces;
+    }
+
     private void paint(int target, int color) {
         if (menu.hasCase()) {
             PacketDistributor.sendToServer(new ColorPayload(menu.containerId, piece, target, color));
@@ -244,7 +259,8 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     /** Devuelve las tres zonas de la pieza elegida a sus colores de fabrica. */
     private void reset() {
         for (int i = 0; i < ZONE_KEYS.length; i++) {
-            paint(i, SuitData.defaultColor(i));
+            // Un aparato vuelve a llevar el color de su pieza
+            paint(i, piece >= SuitData.PIECES ? SuitData.INHERIT : SuitData.defaultColor(i));
         }
         pending = -1;
         seen = -1;
@@ -449,9 +465,10 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
                 playClick();
                 return true;
             }
-            for (int i = 0; i < PIECE_KEYS.length; i++) {
-                if (inside(mouseX, mouseY, leftPos + 24, topPos + 30 + i * 18, 80, 14)) {
-                    piece = i - 1;
+            List<Integer> pieces = paintable();
+            for (int i = 0; i < pieces.size(); i++) {
+                if (inside(mouseX, mouseY, leftPos + 24, topPos + 28 + i * 13, 80, 12)) {
+                    piece = pieces.get(i);
                     seen = -1;
                     playClick();
                     return true;
@@ -683,10 +700,14 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     }
 
     private void renderColors(GuiGraphics graphics, int mouseX, int mouseY) {
-        panel(graphics, leftPos + 20, topPos + 24, 88, 100);
-        for (int i = 0; i < PIECE_KEYS.length; i++) {
-            option(graphics, Component.translatable("gui.ironmod.piece." + PIECE_KEYS[i]),
-                    leftPos + 24, topPos + 30 + i * 18, 80, 16, piece == i - 1, mouseX, mouseY);
+        List<Integer> pieces = paintable();
+        if (!pieces.contains(piece)) {
+            piece = -1;
+        }
+        panel(graphics, leftPos + 20, topPos + 24, 88, pieces.size() * 13 + 7);
+        for (int i = 0; i < pieces.size(); i++) {
+            option(graphics, Component.translatable("gui.ironmod.piece." + PIECE_KEYS[pieces.get(i) + 1]),
+                    leftPos + 24, topPos + 28 + i * 13, 80, 12, piece == pieces.get(i), mouseX, mouseY);
         }
         panel(graphics, leftPos + 212, topPos + 42, 88, 64);
         panel(graphics, leftPos + 212, topPos + 110, 88, 24);

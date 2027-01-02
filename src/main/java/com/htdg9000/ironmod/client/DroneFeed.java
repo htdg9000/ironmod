@@ -62,6 +62,11 @@ final class DroneFeed {
         float eyesBefore = camera.eyeHeightOld;
         camera.eyeHeight = camera.eyeHeightOld = mc.player.getEyeHeight();
         mc.setCameraEntity(mc.player);
+        // El juego solo rehace la lista de trozos visibles al girar, no al cambiar de sitio: sin esto
+        // la ventana ensenaria lo que ve el dron. Tampoco puede ocultar trozos tapados desde el otro sitio.
+        boolean cull = mc.smartCull;
+        mc.smartCull = false;
+        mc.levelRenderer.prevCamRotX = Double.NaN;
         try {
             main.bindWrite(true);
             mc.gameRenderer.renderLevel(event.getPartialTick());
@@ -78,6 +83,8 @@ final class DroneFeed {
             ready = true;
         } finally {
             mc.setCameraEntity(drone);
+            mc.smartCull = cull;
+            mc.levelRenderer.prevCamRotX = Double.NaN;
             camera.eyeHeight = eyes;
             camera.eyeHeightOld = eyesBefore;
             main.clear(Minecraft.ON_OSX);
@@ -158,7 +165,7 @@ final class DroneFeed {
         int width = graphics.guiWidth() * 3 / 10;
         int height = width * feed.height / feed.width;
         int x = 6 + Math.round(HudSettings.FEED.x * (graphics.guiWidth() - width - 12));
-        int y = 6 + Math.round(HudSettings.FEED.y * (graphics.guiHeight() - height - 12));
+        int y = 16 + Math.round(HudSettings.FEED.y * (graphics.guiHeight() - height - 22));
         graphics.fill(x - 2, y - 2, x + width + 2, y + height + 2, 0xFF1A130B);
         graphics.fill(x - 1, y - 1, x + width + 1, y + height + 1, 0xFF9C7434);
         graphics.flush();

@@ -30,6 +30,8 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> {
@@ -38,7 +40,7 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     };
     private static final String[] PIECE_KEYS = {"all", "head", "chest", "legs", "feet"};
     private static final String[] ZONE_KEYS = {"primary", "secondary", "lights"};
-    private static final String[] TAB_KEYS = {"modules", "customize"};
+    private static final String[] TAB_KEYS = {"modules", "customize", "extras"};
     /** El objeto que se dibuja atenuado en cada hueco vacio. */
     private static final SuitModule[] HINTS = {SuitModule.VISOR, SuitModule.PLATING,
             SuitModule.STEALTH_DRONE, SuitModule.BLASTER, SuitModule.THRUSTER, null, null};
@@ -79,8 +81,6 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     private int tab = 0;
     /** Dentro de personalizar: ajustes del indicador de energia en vez de los colores. */
     private boolean energyHud;
-    /** Dentro de modulos: ajustes de los aparatos instalados. */
-    private boolean devices;
     private static final int[] CANNON_MODES = {SuitData.CANNON_AUTO, SuitData.CANNON_OUT, SuitData.CANNON_KEY};
     private static final String[] CANNON_KEYS = {"auto", "out", "key"};
     /** Barra que se esta ajustando. */
@@ -110,20 +110,17 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
         showTab(tab);
     }
 
-    /** 0 = modulos, 1 = personalizar. */
+    /** 0 = modulos, 1 = personalizar, 2 = opciones extra. */
     public void showTab(int next) {
         tab = next;
         energyHud = false;
-        devices = false;
         menu.showSlots(tab == 0);
         dragging = 0;
         seen = -1;
     }
 
     public void showDevices() {
-        showTab(0);
-        devices = true;
-        menu.showSlots(false);
+        showTab(2);
     }
 
     private boolean hasCannons() {
@@ -133,37 +130,62 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
                 && (item.module() == SuitModule.BLASTER || item.module() == SuitModule.HEAVY_BLASTER);
     }
 
-    private boolean clickDevices(double mouseX, double mouseY) {
+    private boolean clickExtras(double mouseX, double mouseY) {
+        if (!hasCannons()) {
+            return false;
+        }
         for (int i = 0; i < CANNON_MODES.length; i++) {
-            if (inside(mouseX, mouseY, leftPos + 90, topPos + 162 + i * 18, 140, 16)) {
+            if (inside(mouseX, mouseY, leftPos + 80, topPos + 185 + i * 16, 160, 15)) {
                 PacketDistributor.sendToServer(new CannonModePayload(menu.containerId, CANNON_MODES[i]));
                 playClick();
                 return true;
             }
         }
-        if (inside(mouseX, mouseY, leftPos + 24, topPos + 119, 62, 16)) {
-            showTab(0);
-            playClick();
-            return true;
-        }
         return false;
     }
 
-    private void renderDevices(GuiGraphics graphics, int mouseX, int mouseY) {
-        panel(graphics, leftPos + 72, topPos + 144, 176, 92);
-        Component title = Component.translatable("gui.ironmod.cannons");
-        graphics.drawString(font, title, leftPos + 160 - font.width(title) / 2, topPos + 150, ACCENT, false);
-        int mode = SuitCaseItem.data(menu.caseStack()).cannonMode();
-        for (int i = 0; i < CANNON_MODES.length; i++) {
-            option(graphics, Component.translatable("gui.ironmod.cannons." + CANNON_KEYS[i]),
-                    leftPos + 90, topPos + 162 + i * 18, 140, 16, mode == CANNON_MODES[i], mouseX, mouseY);
+    /** Los augments puestos, en fila; sombreados los que no tienen nada que ajustar. */
+    private void renderExtras(GuiGraphics graphics, int mouseX, int mouseY) {
+        List<ItemStack> installed = new ArrayList<>();
+        for (ModuleSlot slot : ModuleSlot.values()) {
+            ItemStack stack = menu.slots.get(1 + slot.ordinal()).getItem();
+            if (!stack.isEmpty()) {
+                installed.add(stack);
+            }
         }
-        if (mode == SuitData.CANNON_KEY) {
-            Component key = Component.translatable("gui.ironmod.cannons.bound", ClientInput.foldKeyName());
-            graphics.drawString(font, key, leftPos + 160 - font.width(key) / 2, topPos + 219, TEXT, false);
+        ItemStack hovered = ItemStack.EMPTY;
+        int x = leftPos + 160 - (installed.size() * 24 - 4) / 2;
+        for (ItemStack stack : installed) {
+            boolean options = stack.getItem() instanceof SuitModuleItem item
+                    && (item.module() == SuitModule.BLASTER || item.module() == SuitModule.HEAVY_BLASTER);
+            box(graphics, x, topPos + 147, 20, 20, options);
+            graphics.renderFakeItem(stack, x + 2, topPos + 149);
+            if (!options) {
+                graphics.pose().pushPose();
+                graphics.pose().translate(0, 0, 200);
+                graphics.fill(x + 2, topPos + 149, x + 18, topPos + 165, 0xC0101014);
+                graphics.pose().popPose();
+            }
+            if (inside(mouseX, mouseY, x, topPos + 147, 20, 20)) {
+                hovered = stack;
+            }
+            x += 24;
         }
-        option(graphics, Component.translatable("gui.ironmod.hud.back"), leftPos + 24, topPos + 119, 62, 16,
-                false, mouseX, mouseY);
+        panel(graphics, leftPos + 72, topPos + 170, 176, 66);
+        Component title = Component.translatable(hasCannons() ? "gui.ironmod.cannons" : "gui.ironmod.extras.none");
+        graphics.drawString(font, title, leftPos + 160 - font.width(title) / 2, topPos + 175, ACCENT, false);
+        if (hasCannons()) {
+            int mode = SuitCaseItem.data(menu.caseStack()).cannonMode();
+            for (int i = 0; i < CANNON_MODES.length; i++) {
+                Component text = Component.translatable("gui.ironmod.cannons." + CANNON_KEYS[i],
+                        ClientInput.foldKeyName());
+                option(graphics, text, leftPos + 80, topPos + 185 + i * 16, 160, 15, mode == CANNON_MODES[i],
+                        mouseX, mouseY);
+            }
+        }
+        if (!hovered.isEmpty()) {
+            graphics.renderTooltip(font, hovered.getHoverName(), mouseX, mouseY);
+        }
     }
 
     private void paint(int target, int color) {
@@ -351,7 +373,7 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     // ------------------------------------------------------------------ zonas pulsables
 
     private int tabX(int index) {
-        return leftPos + 72 + index * 90;
+        return leftPos + 27 + index * 90;
     }
 
     private boolean inside(double mouseX, double mouseY, int x, int y, int width, int height) {
@@ -367,13 +389,8 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
                 return true;
             }
         }
-        if (tab == 0 && devices) {
-            return clickDevices(mouseX, mouseY) || super.mouseClicked(mouseX, mouseY, button);
-        }
-        if (tab == 0 && hasCannons() && inside(mouseX, mouseY, leftPos + 24, topPos + 119, 62, 16)) {
-            showDevices();
-            playClick();
-            return true;
+        if (tab == 2) {
+            return clickExtras(mouseX, mouseY) || super.mouseClicked(mouseX, mouseY, button);
         }
         if (tab == 1 && energyHud) {
             return clickHud(mouseX, mouseY) || super.mouseClicked(mouseX, mouseY, button);
@@ -562,19 +579,12 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
             Slot caseSlot = menu.slots.get(0);
             box(graphics, leftPos + caseSlot.x - 2, topPos + caseSlot.y - 2, 20, 20, !caseSlot.hasItem());
         }
-        if (tab == 0 && devices && hasCannons()) {
-            renderDevices(graphics, mouseX, mouseY);
-        } else if (tab == 0) {
-            if (devices) {
-                showTab(0);
-            }
+        if (tab == 0) {
             renderModules(graphics);
-            if (hasCannons()) {
-                option(graphics, Component.translatable("gui.ironmod.options"), leftPos + 24, topPos + 119, 62, 16,
-                        false, mouseX, mouseY);
-            }
-        } else {
+        } else if (tab == 1) {
             renderColors(graphics, mouseX, mouseY);
+        } else {
+            renderExtras(graphics, mouseX, mouseY);
         }
     }
 
@@ -600,9 +610,14 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
             boolean left = menuSlot.x < imageWidth / 2;
             Component label = Component.translatable("gui.ironmod.module." + slot.key());
             int textX = left ? x + 18 - font.width(label) : x - 2;
-            graphics.fill(textX - 4, y - 14, textX + font.width(label) + 4, y - 3, OUTLINE);
-            graphics.fill(textX - 3, y - 13, textX + font.width(label) + 3, y - 3, PANEL);
-            graphics.drawString(font, label, textX, y - 12, menuSlot.hasItem() ? ACCENT : TEXT, false);
+            int textY = y - 12;
+            if (slot == ModuleSlot.HEAD) {
+                textX = x - font.width(label) - 8;
+                textY = y + 4;
+            }
+            graphics.fill(textX - 4, textY - 2, textX + font.width(label) + 4, textY + 9, OUTLINE);
+            graphics.fill(textX - 3, textY - 1, textX + font.width(label) + 3, textY + 9, PANEL);
+            graphics.drawString(font, label, textX, textY, menuSlot.hasItem() ? ACCENT : TEXT, false);
             box(graphics, x - 2, y - 2, 20, 20, menuSlot.hasItem());
             if (!menuSlot.hasItem() && HINTS[i] != null) {
                 graphics.renderFakeItem(new ItemStack(ModItems.MODULES.get(HINTS[i]).get()), x, y);

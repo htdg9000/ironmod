@@ -64,6 +64,13 @@ public final class SuitModels {
                 CannonFold.apply(arm.getChild("heavy_cannon"), data.has(SuitModule.HEAVY_BLASTER), out);
             }
         }
+        if (slot == EquipmentSlot.FEET) {
+            SuitData data = SuitCaseItem.data(stack);
+            for (ModelPart leg : new ModelPart[]{model.rightLeg, model.leftLeg}) {
+                leg.getChild("thruster").visible = data.has(SuitModule.THRUSTER);
+                leg.getChild("mega_thruster").visible = data.has(SuitModule.MEGA_THRUSTER);
+            }
+        }
         return model;
     }
 

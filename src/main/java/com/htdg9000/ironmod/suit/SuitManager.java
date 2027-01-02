@@ -383,7 +383,10 @@ public final class SuitManager {
         setFlight(player, data.energy() > 0);
         if (player.getAbilities().flying) {
             if (!creative) {
-                next = next.withEnergy(Math.max(0, next.energy() - (data.hasThruster() ? 2 : 1)));
+                // Largo alcance: un tercio del gasto. Turbo: doble solo a toda potencia
+                int cost = data.has(SuitModule.MEGA_THRUSTER) ? (player.tickCount % 3 == 0 ? 1 : 0)
+                        : data.has(SuitModule.THRUSTER) && player.isSprinting() ? 2 : 1;
+                next = next.withEnergy(Math.max(0, next.energy() - cost));
                 if (next.energy() <= 0) {
                     setFlight(player, false);
                     player.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 120, 0, false, false));

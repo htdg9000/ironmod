@@ -110,18 +110,22 @@ final class SuitFlight {
             return;
         }
 
-        double factor = data.has(SuitModule.MEGA_THRUSTER) ? 1.7 : data.has(SuitModule.THRUSTER) ? 1.3 : 1;
+        // El turbo corre mas a toda potencia; el de largas distancias va algo mas lento y gasta menos
+        boolean far = data.has(SuitModule.MEGA_THRUSTER);
+        boolean turbo = data.has(SuitModule.THRUSTER);
+        double factor = far ? 0.75 : turbo ? 1.15 : 1;
+        double sprint = far ? 0.75 : turbo ? 1.6 : 1;
         // Lo que se ha movido de verdad: asi las paredes frenan y los golpes empujan
         Vec3 velocity = moved(player);
-        if (velocity.length() > BOOST * factor + 0.6) {
-            velocity = velocity.normalize().scale(BOOST * factor + 0.6);
+        if (velocity.length() > BOOST * sprint + 0.6) {
+            velocity = velocity.normalize().scale(BOOST * sprint + 0.6);
         }
         double vertical = (player.input.jumping ? 1 : 0) - (player.input.shiftKeyDown ? 1 : 0);
         boolean boost = player.isSprinting();
         Vec3 target;
         double grip;
         if (boost) {
-            target = player.getLookAngle().scale(BOOST * factor).add(0, vertical * CLIMB * 0.5, 0);
+            target = player.getLookAngle().scale(BOOST * sprint).add(0, vertical * CLIMB * 0.5, 0);
             grip = 0.07; // la potencia se va acumulando
         } else {
             float yaw = player.getYRot() * Mth.DEG_TO_RAD;
@@ -413,6 +417,20 @@ final class SuitFlight {
             boolean blue = gear.suit().get().has(SuitModule.MEGA_THRUSTER);
             Vec3 down = new Vec3(tilt.transform(new Vector3f(0, -1, 0)));
             Vec3 feet = player.getPosition(partial).subtract(camera);
+            // Toberas de las pantorrillas: el turbo solo a toda potencia, el otro siempre, corto
+            boolean turbo = gear.suit().get().has(SuitModule.THRUSTER);
+            float extra = turbo ? Mth.clamp((power - 0.45F) * 2, 0, 1) : blue ? 0.6F : 0;
+            if (extra > 0.05F) {
+                float yaw = player.yBodyRot * Mth.DEG_TO_RAD;
+                for (int side = -1; side <= 1; side += 2) {
+                    Vector3f at = new Vector3f(Mth.cos(yaw) * side * 0.12F + Mth.sin(yaw) * 0.21F, 0.07F - 0.9F,
+                            Mth.sin(yaw) * side * 0.12F - Mth.cos(yaw) * 0.21F);
+                    tilt.transform(at);
+                    Thruster.flame(buffer, pose, feet.add(at.x, at.y + 0.9, at.z), down,
+                            (turbo ? 1.2F : 0.5F) * extra, 0.08F * extra, turbo ? power : 0, blue,
+                            clock + side * 3);
+                }
+            }
             for (int side = -1; side <= 1; side += 2) {
                 Thruster.flame(buffer, pose, feet.add(body(player, tilt, side * 0.13F, 0.03F)), down,
                         0.5F + power * 1.1F, 0.12F + power * 0.04F, power, blue, clock + side * 7);

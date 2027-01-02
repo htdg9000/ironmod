@@ -309,6 +309,20 @@ public final class ClientSmokeTest {
         photo(mc, "traje_frente", 50, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 0, 5));
         photo(mc, "traje_perfil", 30, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 55, 10));
         photo(mc, "traje_espalda", 30, () -> look(mc, CameraType.THIRD_PERSON_BACK, 0, 10));
+        // Los dos propulsores de las pantorrillas, puestos y como objeto
+        for (SuitModule thruster : List.of(SuitModule.THRUSTER, SuitModule.MEGA_THRUSTER)) {
+            pause("poner " + thruster.key(), 20, () -> onServer(player -> {
+                List<String> modules = new ArrayList<>(SuitManager.gear(player).suit().modules());
+                modules.set(thruster.slot().ordinal(), thruster.key());
+                SuitManager.updateWornSuit(player, SuitManager.gear(player).suit().withModules(modules));
+                player.setItemInHand(InteractionHand.MAIN_HAND,
+                        new net.minecraft.world.item.ItemStack(ModItems.MODULES.get(thruster).get()));
+            }));
+            photo(mc, "blaster_" + thruster.key() + "_espalda", 30, () -> look(mc, CameraType.THIRD_PERSON_BACK, 25, 10));
+            photo(mc, "blaster_" + thruster.key() + "_perfil", 20, () -> look(mc, CameraType.THIRD_PERSON_FRONT, 100, 5));
+        }
+        pause("mano libre", 10, () -> onServer(player -> player.setItemInHand(InteractionHand.MAIN_HAND,
+                net.minecraft.world.item.ItemStack.EMPTY)));
         // Vuelo: despegue, flotando y con el turbo
         pause("subir para volar", 10, () -> onServer(player -> {
             BlockPos high = station.south(12).above(30);

@@ -736,7 +736,13 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
             preview = new ArmorStand(minecraft.level, 0, 0, 0);
             preview.setInvisible(true); // solo la armadura, sin el soporte
         }
-        SuitData data = SuitCaseItem.data(menu.caseStack());
+        // Los modulos estan en las ranuras: la figura los lleva puestos
+        List<String> modules = new ArrayList<>();
+        for (ModuleSlot slot : ModuleSlot.values()) {
+            modules.add(menu.slots.get(1 + slot.ordinal()).getItem().getItem()
+                    instanceof SuitModuleItem item ? item.module().key() : "");
+        }
+        SuitData data = SuitCaseItem.data(menu.caseStack()).withModules(modules);
         for (EquipmentSlot slot : ARMOR) {
             ItemStack wanted = SuitManager.makePiece(slot, data);
             if (!ItemStack.matches(preview.getItemBySlot(slot), wanted)) {

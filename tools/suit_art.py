@@ -134,6 +134,34 @@ def heavy_boxes():
     ]
 
 
+def thruster_boxes():
+    """Propulsores en las pantorrillas: la turbina corta del turbo y los depositos de largo alcance."""
+    def box(child, origin, size, front, side, top=None):
+        return Box("right_leg", origin, size, front, side, top=top, child=child)
+
+    def turbo(*args, **kw):
+        return box("thruster", *args, **kw)
+
+    def far(*args, **kw):
+        return box("mega_thruster", *args, **kw)
+
+    return [
+        turbo((-1.5, 5, 2.3), (3, 4, 2), g("BBB bhb bbb ddd"), g("BB bb bb dd"), rows(3, "BB")),
+        turbo((-2, 4.6, 2.1), (4, 1, 3), ["GGGG"], ["GGG"], ["GGGG", "GkkG", "GGGG"]),
+        turbo((-1, 9, 2.5), (2, 2, 2), g("gg hh"), g("gg hh"), rows(2, "WW")),
+        turbo((-3.2, 5.5, 0.5), (1, 3, 2), g("B b d"), g("BB bb .d"), rows(1, "BB")),
+        far((-1.9, 2.5, 2.4), (2, 7, 2), g("BB bb bb bb bb bb dd"), g("BB bb bb bb bb bb dd"), rows(2, "GG")),
+        far((0.1, 2.5, 2.4), (2, 7, 2), g("BB bb bb bb bb bb dd"), g("BB bb bb bb bb bb dd"), rows(2, "GG")),
+        Box("right_leg", (-1.9, 3.5, 2.4), (4, 1, 2), ["GGGG"], ["GG"], rows(4, "GG"), child="mega_thruster", inflate=(0.15, 0, 0.15)),
+        Box("right_leg", (-1.9, 7.5, 2.4), (4, 1, 2), ["gggg"], ["gg"], rows(4, "gg"), child="mega_thruster", inflate=(0.15, 0, 0.15)),
+        far((-1.5, 1.5, 2.9), (1, 1, 1), ["W"], ["W"], ["W"]),
+        far((0.5, 1.5, 2.9), (1, 1, 1), ["W"], ["W"], ["W"]),
+        far((-1.9, 9.5, 2.4), (2, 2, 2), g("gg hh"), g("gg hh"), rows(2, "WW")),
+        far((0.1, 9.5, 2.4), (2, 2, 2), g("gg hh"), g("gg hh"), rows(2, "WW")),
+        far((-3, 3, 1), (1, 6, 2), g("G B b b d d"), g("G. BG bB bb db .d"), ["G", "G"]),
+    ]
+
+
 def pieces():
     ears = Box("head", (4.2, -6.5, -2), (1, 4, 4), g("b b b d"), g(".bb. bGGb bggb .dd."),
                top=g("b b b b"))
@@ -179,6 +207,7 @@ def pieces():
         Box("right_leg", (-2, 0, -2), (4, 12, 4), ["...."] * 9 + LEG[9:], ["...."] * 9 + LEG_SIDE[9:],
             top=rows(4, "...."), inflate=(0.45, 0.45, 0.45)),
     ]
+    right_boot += thruster_boxes()
     return {"helmet": helmet, "chest": chest,
             "legs": [box for part in right_leg for box in pair(part)],
             "boots": [box for part in right_boot for box in pair(part)]}

@@ -100,10 +100,6 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
         return module(module.slot()) == module;
     }
 
-    public boolean hasThruster() {
-        return has(SuitModule.THRUSTER) || has(SuitModule.MEGA_THRUSTER);
-    }
-
     public boolean hasBlaster() {
         return has(SuitModule.BLASTER) || has(SuitModule.HEAVY_BLASTER);
     }

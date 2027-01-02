@@ -122,6 +122,29 @@ def blaster_items():
     ])
 
 
+def thruster_items():
+    # Turbo: una turbina corta y ancha con toma delantera y un alerón
+    blaster_item("thruster_module", [
+        ([5, 4, 5], [11, 11, 11], "brass"),
+        ([4, 11, 4], [12, 13, 12], "steel"),
+        ([6, 13, 6], [10, 13.5, 10], "dark"),
+        ([4.5, 5.5, 4.5], [11.5, 6.5, 11.5], "steel"),
+        ([6, 2, 6], [10, 4, 10], "dark"),
+        ([7, 1.5, 7], [9, 2, 9], "light"),
+        ([11, 5, 7], [13, 10, 9], "brass"),
+    ])
+    # Largo alcance: dos depósitos altos unidos, cada uno con su tobera
+    boxes = [([2.5, 6, 6.5], [13.5, 7.5, 9.5], "steel"), ([2.5, 11, 6.5], [13.5, 12.5, 9.5], "steel")]
+    for x in (3, 9):
+        boxes += [
+            ([x, 4, 6], [x + 4, 14, 10], "brass"),
+            ([x + 1, 14, 7], [x + 3, 15, 9], "light"),
+            ([x + 0.5, 1.5, 6.5], [x + 3.5, 4, 9.5], "dark"),
+            ([x + 1, 1, 7], [x + 3, 1.5, 9], "light"),
+        ]
+    blaster_item("mega_thruster_module", boxes)
+
+
 def case_textures():
     images = suit_art.icon()
     layers = []
@@ -200,16 +223,6 @@ def module_textures():
             d.rectangle([11, y + 1, 13, y + 2], fill=RED)
         d.rectangle([4, 12, 7, 13], fill=STEEL_DARK)
 
-    def thruster(d):
-        d.polygon([(5, 3), (10, 3), (12, 9), (3, 9)], fill=STEEL, outline=STEEL_DARK)
-        d.polygon([(5, 10), (10, 10), (7, 14)], fill=ORANGE)
-        d.line([7, 10, 8, 10], fill=(255, 230, 120, 255))
-
-    def mega(d):
-        for x in (2, 9):
-            d.polygon([(x + 1, 3), (x + 3, 3), (x + 4, 9), (x, 9)], fill=STEEL, outline=STEEL_DARK)
-            d.polygon([(x, 10), (x + 4, 10), (x + 2, 14)], fill=CYAN)
-
     def chest_beam(d):
         d.ellipse([3, 4, 12, 13], fill=STEEL, outline=STEEL_DARK)
         d.ellipse([5, 6, 10, 11], fill=CYAN)
@@ -218,7 +231,7 @@ def module_textures():
     drawings = {
         "chest_beam": chest_beam,
         "visor": visor, "plating": plating, "battery": battery, "stealth_drone": drone,
-        "blaster": blaster, "heavy_blaster": heavy, "thruster": thruster, "mega_thruster": mega,
+        "blaster": blaster, "heavy_blaster": heavy,
     }
     for name, drawing in drawings.items():
         image, d = module_base()
@@ -226,6 +239,7 @@ def module_textures():
         save(image, ASSETS / f"textures/item/{name}_module.png")
         item_model(f"{name}_module", f"{name}_module")
     blaster_items()  # estos tienen modelo 3D en vez de icono plano
+    thruster_items()
 
 
 # ---------------------------------------------------------------- bloques
@@ -451,8 +465,8 @@ LANG = {
     "item.ironmod.blaster_module": ("Hand Blasters", "Blasters de mano"),
     "item.ironmod.chest_beam_module": ("Chest Beam", "Rayo del pecho"),
     "item.ironmod.heavy_blaster_module": ("Heavy Hand Blasters", "Blasters de mano pesados"),
-    "item.ironmod.thruster_module": ("Thruster Module", "Módulo de propulsor"),
-    "item.ironmod.mega_thruster_module": ("Mega Thruster Module", "Módulo de megapropulsor"),
+    "item.ironmod.thruster_module": ("Turbo Thruster", "Propulsor turbo"),
+    "item.ironmod.mega_thruster_module": ("Long Range Thruster", "Propulsor de largas distancias"),
     "key.categories.ironmod": ("Iron Mod", "Iron Mod"),
     "key.ironmod.activate": ("Deploy or retract suit", "Desplegar o replegar traje"),
     "key.ironmod.fire": ("Fire", "Disparar"),
@@ -494,8 +508,8 @@ LANG = {
     "tooltip.ironmod.module.stealth_drone": ("Press V to vanish", "Pulsa V para desaparecer"),
     "tooltip.ironmod.module.blaster": ("Press R to fire from your palms", "Pulsa R para disparar con las manos"),
     "tooltip.ironmod.module.heavy_blaster": ("Charges an energy bomb that explodes on impact", "Carga una bomba de energía que explota al impactar"),
-    "tooltip.ironmod.module.thruster": ("Faster flight", "Vuelo más rápido"),
-    "tooltip.ironmod.module.mega_thruster": ("Much faster flight", "Vuelo mucho más rápido"),
+    "tooltip.ironmod.module.thruster": ("A small turbo: much faster sprint flight", "Un pequeño turbo: vuelo a toda potencia mucho más rápido"),
+    "tooltip.ironmod.module.mega_thruster": ("Slower, but flies three times longer", "Algo más lento, pero vuela el triple de tiempo"),
     "message.ironmod.broke": ("Your suit gave out and folded away", "El traje no aguanta más y se repliega"),
     "message.ironmod.broken": ("The suit is too damaged. Repair it", "El traje está muy dañado. Repáralo"),
     "message.ironmod.cursed": ("You cannot take off cursed armor", "No puedes quitarte una armadura maldita"),

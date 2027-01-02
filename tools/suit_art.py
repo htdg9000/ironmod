@@ -146,18 +146,18 @@ def thruster_boxes():
         return box("mega_thruster", *args, **kw)
 
     return [
-        turbo((-1.5, 5, 2.3), (3, 4, 2), g("BBB bhb bbb ddd"), g("BB bb bb dd"), rows(3, "BB")),
-        turbo((-2, 4.6, 2.1), (4, 1, 3), ["GGGG"], ["GGG"], ["GGGG", "GkkG", "GGGG"]),
-        turbo((-1, 9, 2.5), (2, 2, 2), g("gg hh"), g("gg hh"), rows(2, "WW")),
+        turbo((-1.8, 5, 2.3), (3, 4, 2), g("BBB bhb bbb ddd"), g("BB bb bb dd"), rows(3, "BB")),
+        turbo((-1.8, 4.6, 2.1), (3, 1, 3), ["GGG"], ["GGG"], ["GGG", "GkG", "GGG"]),
+        turbo((-1.3, 9, 2.5), (2, 2, 2), g("gg hh"), g("gg hh"), rows(2, "WW")),
         turbo((-3.2, 5.5, 0.5), (1, 3, 2), g("B b d"), g("BB bb .d"), rows(1, "BB")),
+        # un deposito alto y estrecho por pierna, para que se vean dos separados
         far((-1.9, 2.5, 2.4), (2, 7, 2), g("BB bb bb bb bb bb dd"), g("BB bb bb bb bb bb dd"), rows(2, "GG")),
-        far((0.1, 2.5, 2.4), (2, 7, 2), g("BB bb bb bb bb bb dd"), g("BB bb bb bb bb bb dd"), rows(2, "GG")),
-        Box("right_leg", (-1.9, 3.5, 2.4), (4, 1, 2), ["GGGG"], ["GG"], rows(4, "GG"), child="mega_thruster", inflate=(0.15, 0, 0.15)),
-        Box("right_leg", (-1.9, 7.5, 2.4), (4, 1, 2), ["gggg"], ["gg"], rows(4, "gg"), child="mega_thruster", inflate=(0.15, 0, 0.15)),
-        far((-1.5, 1.5, 2.9), (1, 1, 1), ["W"], ["W"], ["W"]),
-        far((0.5, 1.5, 2.9), (1, 1, 1), ["W"], ["W"], ["W"]),
+        Box("right_leg", (-1.9, 3.5, 2.4), (2, 1, 2), ["GG"], ["GG"], rows(2, "GG"), child="mega_thruster",
+            inflate=(0.25, 0, 0.25)),
+        Box("right_leg", (-1.9, 7.5, 2.4), (2, 1, 2), ["gg"], ["gg"], rows(2, "gg"), child="mega_thruster",
+            inflate=(0.25, 0, 0.25)),
+        far((-1.4, 1.5, 2.9), (1, 1, 1), ["W"], ["W"], ["W"]),
         far((-1.9, 9.5, 2.4), (2, 2, 2), g("gg hh"), g("gg hh"), rows(2, "WW")),
-        far((0.1, 9.5, 2.4), (2, 2, 2), g("gg hh"), g("gg hh"), rows(2, "WW")),
         far((-3, 3, 1), (1, 6, 2), g("G B b b d d"), g("G. BG bB bb db .d"), ["G", "G"]),
     ]
 

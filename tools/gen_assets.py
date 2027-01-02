@@ -463,6 +463,7 @@ LANG = {
     "gui.ironmod.piece.cannons": ("Cannons", "Cañones"),
     "gui.ironmod.piece.thrusters": ("Thrusters", "Propulsores"),
     "gui.ironmod.piece.drone": ("Drone", "Dron"),
+    "gui.ironmod.drone_feed": ("Your body", "Tu cuerpo"),
     "gui.ironmod.thrusters": ("Thrusters", "Propulsores"),
     "gui.ironmod.extras.none": ("No extra options", "Sin opciones extra"),
     "gui.ironmod.cannons": ("Arm cannons", "Cañones de los brazos"),

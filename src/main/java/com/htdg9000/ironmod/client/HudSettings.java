@@ -13,6 +13,8 @@ import java.util.Properties;
 final class HudSettings {
     private static final Properties SAVED = load();
     static final HudSettings ENERGY = new HudSettings("", 0.98F, 0xFFE8C46E, 0xFFFFE9B0);
+    /** La ventana del cuerpo mientras se pilota el dron; de serie, arriba a la izquierda. */
+    static final HudSettings FEED = new HudSettings("feed.", 0F, 0F, 0, 0);
     static final HudSettings INTEGRITY = new HudSettings("integrity.", 0.02F, 0xFFD9534F, 0xFFFF9A90);
 
     private final String prefix;
@@ -27,12 +29,16 @@ final class HudSettings {
     int width;
 
     private HudSettings(String prefix, float defaultX, int color, int shine) {
+        this(prefix, defaultX, 0.5F, color, shine);
+    }
+
+    private HudSettings(String prefix, float defaultX, float defaultY, int color, int shine) {
         this.prefix = prefix;
         this.color = color;
         this.shine = shine;
         style = (int) clamp(read("style", 0), 0, 2);
         x = clamp(read("x", defaultX), 0, 1);
-        y = clamp(read("y", 0.5F), 0, 1);
+        y = clamp(read("y", defaultY), 0, 1);
         height = (int) clamp(read("height", 60), 20, 150);
         width = (int) clamp(read("width", 6), 3, 16);
     }

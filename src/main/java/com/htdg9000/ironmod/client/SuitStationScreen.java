@@ -145,11 +145,11 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
 
     /** El hueco elegido, o el primero con algo que ajustar. */
     private ModuleSlot shown() {
-        if (device(selected) != null) {
+        if (hasOptions(selected)) {
             return selected;
         }
         for (ModuleSlot slot : ModuleSlot.values()) {
-            if (device(slot) != null) {
+            if (hasOptions(slot)) {
                 return slot;
             }
         }
@@ -173,7 +173,7 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     private boolean clickExtras(double mouseX, double mouseY) {
         List<ModuleSlot> installed = installed();
         for (int i = 0; i < installed.size(); i++) {
-            if (device(installed.get(i)) != null
+            if (hasOptions(installed.get(i))
                     && inside(mouseX, mouseY, extraX(i, installed.size()), topPos + 147, 20, 20)) {
                 selected = installed.get(i);
                 playClick();
@@ -182,6 +182,15 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
         }
         ModuleSlot shown = shown();
         if (shown == null) {
+            return false;
+        }
+        if (device(shown) == null) {
+            if (inside(mouseX, mouseY, leftPos + FEED_X, topPos + FEED_Y, FEED_W, FEED_H)) {
+                dragging = 4;
+                placeFeed(mouseX, mouseY);
+                playClick();
+                return true;
+            }
             return false;
         }
         for (int i = 0; i < CANNON_MODES.length; i++) {
@@ -202,7 +211,7 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
         ItemStack hovered = ItemStack.EMPTY;
         for (int i = 0; i < installed.size(); i++) {
             ItemStack stack = menu.slots.get(1 + installed.get(i).ordinal()).getItem();
-            boolean options = device(installed.get(i)) != null;
+            boolean options = hasOptions(installed.get(i));
             int x = extraX(i, installed.size());
             box(graphics, x, topPos + 147, 20, 20, installed.get(i) == shown);
             graphics.renderFakeItem(stack, x + 2, topPos + 149);
@@ -218,7 +227,8 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
         }
         panel(graphics, leftPos + 72, topPos + 170, 176, 66);
         SuitData.Device device = shown == null ? null : device(shown);
-        Component title = Component.translatable(device == null ? "gui.ironmod.extras.none"
+        Component title = Component.translatable(shown == null ? "gui.ironmod.extras.none"
+                : device == null ? "gui.ironmod.drone.camera"
                 : device == SuitData.Device.CANNONS ? "gui.ironmod.cannons" : "gui.ironmod.thrusters");
         graphics.drawString(font, title, leftPos + 160 - font.width(title) / 2, topPos + 175, ACCENT, false);
         if (device != null) {
@@ -229,6 +239,9 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
                 option(graphics, text, leftPos + 80, topPos + 185 + i * 16, 160, 15, mode == CANNON_MODES[i],
                         mouseX, mouseY);
             }
+        }
+        if (shown != null && device == null) {
+            renderFeedPlace(graphics);
         }
         if (!hovered.isEmpty()) {
             graphics.renderTooltip(font, hovered.getHoverName(), mouseX, mouseY);
@@ -248,6 +261,41 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
             pieces.add(SuitData.DRONE_PIECE);
         }
         return pieces;
+    }
+
+    /** Ajustes extra: los aparatos que se pliegan y la camara del cuerpo del dron. */
+    private boolean hasOptions(ModuleSlot slot) {
+        return device(slot) != null || slot == ModuleSlot.SHOULDERS && menu.hasCase()
+                && menu.slots.get(1 + slot.ordinal()).getItem().getItem() instanceof SuitModuleItem item
+                && item.module() == SuitModule.SPY_DRONE;
+    }
+
+    /** Pantalla en miniatura donde se coloca la ventana del cuerpo. */
+    private static final int FEED_X = 112;
+    private static final int FEED_Y = 183;
+    private static final int FEED_W = 96;
+    private static final int FEED_H = 50;
+
+    private void placeFeed(double mouseX, double mouseY) {
+        int width = FEED_W * 3 / 10;
+        int height = FEED_H * 3 / 10;
+        HudSettings.FEED.x = HudSettings.clamp((float) ((mouseX - leftPos - FEED_X - width / 2.0)
+                / (FEED_W - width)), 0, 1);
+        HudSettings.FEED.y = HudSettings.clamp((float) ((mouseY - topPos - FEED_Y - height / 2.0)
+                / (FEED_H - height)), 0, 1);
+    }
+
+    private void renderFeedPlace(GuiGraphics graphics) {
+        int x = leftPos + FEED_X;
+        int y = topPos + FEED_Y;
+        graphics.fill(x - 1, y - 1, x + FEED_W + 1, y + FEED_H + 1, BRASS);
+        graphics.fill(x, y, x + FEED_W, y + FEED_H, 0xFF2B3440);
+        int width = FEED_W * 3 / 10;
+        int height = FEED_H * 3 / 10;
+        int wx = x + Math.round(HudSettings.FEED.x * (FEED_W - width));
+        int wy = y + Math.round(HudSettings.FEED.y * (FEED_H - height));
+        graphics.fill(wx, wy, wx + width, wy + height, ACCENT);
+        graphics.fill(wx + 1, wy + 1, wx + width - 1, wy + height - 1, 0xFF6FA35A);
     }
 
     private void paint(int target, int color) {
@@ -530,6 +578,10 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
             placeBar(mouseX, mouseY);
             return true;
         }
+        if (dragging == 4) {
+            placeFeed(mouseX, mouseY);
+            return true;
+        }
         if (dragging != 0) {
             pick(mouseX, mouseY);
             return true;
@@ -541,6 +593,9 @@ public class SuitStationScreen extends AbstractContainerScreen<SuitStationMenu> 
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (dragging == 3) {
             hud.save();
+        }
+        if (dragging == 4) {
+            HudSettings.FEED.save();
         }
         if (dragging != 0) {
             dragging = 0;

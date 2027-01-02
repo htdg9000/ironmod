@@ -17,6 +17,7 @@ import com.htdg9000.ironmod.suit.SuitData;
 import com.htdg9000.ironmod.registry.ModEntities;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
 import com.htdg9000.ironmod.ponder.ModPonderPlugin;
 import com.htdg9000.ironmod.registry.ModBlockEntities;
@@ -79,6 +80,7 @@ public class IronModClient {
         NeoForge.EVENT_BUS.addListener(RenderHandEvent.class, DroneClient::hand);
         NeoForge.EVENT_BUS.addListener(ViewportEvent.ComputeCameraAngles.class, DroneClient::camera);
         NeoForge.EVENT_BUS.addListener(RenderFrameEvent.Pre.class, DroneFeed::render);
+        NeoForge.EVENT_BUS.addListener(RenderGuiLayerEvent.Pre.class, DroneFeed::hideExperience);
         modBus.addListener(RegisterGuiLayersEvent.class,
                 event -> event.registerAboveAll(IronMod.id("drone_feed"), DroneFeed::overlay));
         modBus.addListener(EntityRenderersEvent.RegisterLayerDefinitions.class, SuitModels::registerLayers);

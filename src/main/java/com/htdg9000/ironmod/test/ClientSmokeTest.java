@@ -291,6 +291,10 @@ public final class ClientSmokeTest {
             check(Math.abs(mc.player.getZ() - from[1]) < 0.2, "se mueve el jugador");
         });
         photo(mc, "blaster_dron_vista", 20, () -> { });
+        photo(mc, "blaster_dron_lejos", 30, () -> onServer(player ->
+                SuitManager.gear(player).drone().setPos(player.position().add(0, 8, 32))));
+        photo(mc, "blaster_dron_cerca", 30, () -> onServer(player ->
+                SuitManager.gear(player).drone().setPos(player.position().add(0, 2, -5))));
         photo(mc, "blaster_dron_volviendo", 4, () -> {
             onServer(com.htdg9000.ironmod.suit.Drones::toggle);
         });
@@ -321,6 +325,8 @@ public final class ClientSmokeTest {
         photo(mc, "editor_canones", 20, () -> ((SuitStationScreen) mc.screen).showDevices());
         photo(mc, "editor_propulsores", 20, () -> ((SuitStationScreen) mc.screen)
                 .showDevices(com.htdg9000.ironmod.suit.ModuleSlot.FEET));
+        photo(mc, "editor_dron", 20, () -> ((SuitStationScreen) mc.screen)
+                .showDevices(com.htdg9000.ironmod.suit.ModuleSlot.SHOULDERS));
         photo(mc, "editor_personalizar", 20, () -> ((SuitStationScreen) mc.screen).showTab(1));
         pause("pintar los aparatos", 20, () -> {
             SuitStationScreen screen = (SuitStationScreen) mc.screen;

@@ -461,16 +461,32 @@ public final class SuitManager {
         }
     }
 
-    /** Tecla de plegado: guarda o saca los canones, si el traje esta en ese modo. */
-    public static void toggleCannons(ServerPlayer player) {
+    /** Tecla de plegado: guarda o saca a la vez todos los aparatos que esten en ese modo. */
+    public static void toggleDevices(ServerPlayer player) {
         SuitData data = gear(player).suit();
-        if (player.isSpectator() || !player.isAlive() || data == null || !data.hasBlaster()
-                || data.cannonMode() != SuitData.CANNON_KEY) {
+        if (player.isSpectator() || !player.isAlive() || data == null) {
             return;
         }
-        SuitData next = data.toggleCannonFolded();
+        // Si alguno esta fuera se guardan todos; si no, salen todos
+        boolean any = false;
+        boolean fold = false;
+        for (SuitData.Device device : SuitData.Device.values()) {
+            if (data.hasDevice(device) && data.mode(device) == SuitData.CANNON_KEY) {
+                any = true;
+                fold |= !data.folded(device);
+            }
+        }
+        if (!any) {
+            return;
+        }
+        SuitData next = data;
+        for (SuitData.Device device : SuitData.Device.values()) {
+            if (data.hasDevice(device) && data.mode(device) == SuitData.CANNON_KEY) {
+                next = next.withFolded(device, fold);
+            }
+        }
         updateWornSuit(player, next);
-        sound(player, next.cannonFolded() ? SoundEvents.PISTON_CONTRACT : SoundEvents.PISTON_EXTEND, 0.5F, 1.7F);
+        sound(player, fold ? SoundEvents.PISTON_CONTRACT : SoundEvents.PISTON_EXTEND, 0.5F, 1.7F);
     }
 
     /** Tecla de disparo: usa el blaster del traje o, si no hay, la pulsera. */

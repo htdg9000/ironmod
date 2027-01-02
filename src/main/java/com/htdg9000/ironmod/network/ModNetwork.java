@@ -3,6 +3,7 @@ package com.htdg9000.ironmod.network;
 import com.htdg9000.ironmod.menu.GearContainer;
 import com.htdg9000.ironmod.menu.GearMenu;
 import com.htdg9000.ironmod.menu.SuitStationMenu;
+import com.htdg9000.ironmod.suit.SuitData;
 import com.htdg9000.ironmod.suit.SuitManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,7 +17,7 @@ public final class ModNetwork {
         PayloadRegistrar registrar = event.registrar("1");
         registrar.playToServer(ActionPayload.TYPE, ActionPayload.STREAM_CODEC, ModNetwork::onAction);
         registrar.playToServer(ColorPayload.TYPE, ColorPayload.STREAM_CODEC, ModNetwork::onColor);
-        registrar.playToServer(CannonModePayload.TYPE, CannonModePayload.STREAM_CODEC, ModNetwork::onCannonMode);
+        registrar.playToServer(DeviceModePayload.TYPE, DeviceModePayload.STREAM_CODEC, ModNetwork::onDeviceMode);
         registrar.playToClient(GearSyncPayload.TYPE, GearSyncPayload.STREAM_CODEC,
                 (payload, context) -> ClientGearState.update(payload));
         registrar.playToClient(BeamPayload.TYPE, BeamPayload.STREAM_CODEC,
@@ -37,7 +38,7 @@ public final class ModNetwork {
             case ACTIVATE -> SuitManager.activate(player);
             case FIRE -> SuitManager.fire(player);
             case BEAM -> SuitManager.fireChestBeam(player);
-            case FOLD -> SuitManager.toggleCannons(player);
+            case FOLD -> SuitManager.toggleDevices(player);
             case STEALTH -> SuitManager.toggleStealth(player);
             case OPEN_GEAR -> {
                 if (player.isAlive() && !player.isSpectator()) {
@@ -58,12 +59,13 @@ public final class ModNetwork {
         }
     }
 
-    private static void onCannonMode(CannonModePayload payload, IPayloadContext context) {
+    private static void onDeviceMode(DeviceModePayload payload, IPayloadContext context) {
         if (context.player() instanceof ServerPlayer player
                 && player.containerMenu instanceof SuitStationMenu menu
                 && menu.containerId == payload.containerId()
                 && menu.stillValid(player)) {
-            menu.setCannonMode(payload.mode());
+            menu.setDeviceMode(SuitData.Device.values()[Math.floorMod(payload.device(),
+                    SuitData.Device.values().length)], payload.mode());
         }
     }
 

@@ -318,6 +318,11 @@ final class SuitFlight {
         }
     }
 
+    static boolean flying(int entityId) {
+        State state = STATES.get(entityId);
+        return state != null && state.flying;
+    }
+
     /** Inclinacion del cuerpo de un jugador en vuelo; identidad si va derecho. */
     static Quaternionf tiltOf(int entityId, float partial) {
         State state = STATES.get(entityId);

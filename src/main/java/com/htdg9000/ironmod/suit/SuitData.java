@@ -18,12 +18,26 @@ import java.util.List;
  * @param modules   5 huecos de modulo ({@link ModuleSlot}); cadena vacia = hueco libre
  */
 public record SuitData(List<Integer> colors, List<String> modules, int integrity, int energy,
-                       int cannon) {
-    /** Canones: se guardan solos, siempre fuera, o con su tecla. */
+                       int folds) {
+    /** Como se pliegan canones y propulsores: se guardan solos, siempre fuera, o con su tecla. */
     public static final int CANNON_AUTO = 0;
     public static final int CANNON_OUT = 1;
     public static final int CANNON_KEY = 2;
     private static final int FOLDED = 4;
+
+    /** Cada aparato ocupa tres bits de {@code folds}. */
+    public enum Device {
+        CANNONS, THRUSTERS;
+
+        private int shift() {
+            return ordinal() * 3;
+        }
+
+        /** Asi un cero guardado significa "siempre fuera" tambien en los propulsores. */
+        private int flip() {
+            return this == CANNONS ? 0 : CANNON_OUT;
+        }
+    }
 
     public static final int PIECES = 4;
     public static final int ZONES = 3;
@@ -41,7 +55,7 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
             Codec.STRING.listOf().fieldOf("modules").forGetter(SuitData::modules),
             Codec.INT.fieldOf("integrity").forGetter(SuitData::integrity),
             Codec.INT.fieldOf("energy").forGetter(SuitData::energy),
-            Codec.INT.optionalFieldOf("cannon", CANNON_OUT).forGetter(SuitData::cannon)
+            Codec.INT.optionalFieldOf("cannon", CANNON_OUT).forGetter(SuitData::folds)
     ).apply(instance, SuitData::new));
 
     public static final StreamCodec<ByteBuf, SuitData> STREAM_CODEC = StreamCodec.composite(
@@ -49,7 +63,7 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
             ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), SuitData::modules,
             ByteBufCodecs.VAR_INT, SuitData::integrity,
             ByteBufCodecs.VAR_INT, SuitData::energy,
-            ByteBufCodecs.VAR_INT, SuitData::cannon,
+            ByteBufCodecs.VAR_INT, SuitData::folds,
             SuitData::new);
 
     public SuitData {
@@ -88,7 +102,7 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
                 copy.set(p * ZONES + zone, rgb & 0xFFFFFF);
             }
         }
-        return new SuitData(copy, modules, integrity, energy, cannon);
+        return new SuitData(copy, modules, integrity, energy, folds);
     }
 
     @Nullable
@@ -104,25 +118,34 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
         return has(SuitModule.BLASTER) || has(SuitModule.HEAVY_BLASTER);
     }
 
-    public int cannonMode() {
-        return cannon & 3;
+    public int mode(Device device) {
+        return (folds >> device.shift() & 3) ^ device.flip();
     }
 
-    /** Guardados con la tecla; solo cuenta en el modo de tecla. */
-    public boolean cannonFolded() {
-        return (cannon & FOLDED) != 0;
+    /** Guardado con la tecla; solo cuenta en el modo de tecla. */
+    public boolean folded(Device device) {
+        return (folds >> device.shift() & FOLDED) != 0;
     }
 
-    public SuitData withCannon(int value) {
+    public boolean hasDevice(Device device) {
+        return device == Device.CANNONS ? hasBlaster()
+                : has(SuitModule.THRUSTER) || has(SuitModule.MEGA_THRUSTER);
+    }
+
+    public SuitData withFolds(int value) {
         return new SuitData(colors, modules, integrity, energy, value);
     }
 
-    public SuitData withCannonMode(int mode) {
-        return mode < CANNON_AUTO || mode > CANNON_KEY ? this : withCannon(mode);
+    public SuitData withMode(Device device, int mode) {
+        if (mode < CANNON_AUTO || mode > CANNON_KEY) {
+            return this;
+        }
+        return withFolds(folds & ~(3 << device.shift()) | (mode ^ device.flip()) << device.shift());
     }
 
-    public SuitData toggleCannonFolded() {
-        return withCannon(cannon ^ FOLDED);
+    public SuitData withFolded(Device device, boolean folded) {
+        int bit = FOLDED << device.shift();
+        return withFolds(folded ? folds | bit : folds & ~bit);
     }
 
     public int maxIntegrity() {
@@ -134,21 +157,21 @@ public record SuitData(List<Integer> colors, List<String> modules, int integrity
     }
 
     public SuitData withIntegrity(int value) {
-        return new SuitData(colors, modules, Math.max(0, Math.min(value, maxIntegrity())), energy, cannon);
+        return new SuitData(colors, modules, Math.max(0, Math.min(value, maxIntegrity())), energy, folds);
     }
 
     public SuitData withEnergy(int value) {
-        return new SuitData(colors, modules, integrity, Math.max(0, Math.min(value, maxEnergy())), cannon);
+        return new SuitData(colors, modules, integrity, Math.max(0, Math.min(value, maxEnergy())), folds);
     }
 
     /** Quita los modulos sin recortar resistencia ni energia (se usa dentro de la estacion). */
     public SuitData withoutModules() {
-        return new SuitData(colors, List.of(), integrity, energy, cannon);
+        return new SuitData(colors, List.of(), integrity, energy, folds);
     }
 
     /** Instala los modulos y recorta resistencia y energia a los nuevos maximos. */
     public SuitData withModules(List<String> newModules) {
-        SuitData next = new SuitData(colors, newModules, integrity, energy, cannon);
+        SuitData next = new SuitData(colors, newModules, integrity, energy, folds);
         return next.withIntegrity(next.integrity).withEnergy(next.energy);
     }
 }

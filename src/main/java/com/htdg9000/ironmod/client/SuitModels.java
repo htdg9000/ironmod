@@ -59,16 +59,21 @@ public final class SuitModels {
             model.leftArm.getChild("blaster").visible = true;
             for (boolean left : new boolean[]{false, true}) {
                 ModelPart arm = left ? model.leftArm : model.rightArm;
-                float out = CannonFold.out(entity, data, left);
-                CannonFold.apply(arm.getChild("cannon"), data.has(SuitModule.BLASTER), out);
-                CannonFold.apply(arm.getChild("heavy_cannon"), data.has(SuitModule.HEAVY_BLASTER), out);
+                float out = DeviceFold.out(entity, data, SuitData.Device.CANNONS, left,
+                        AimArm.inUse(entity.getId(), left));
+                DeviceFold.cannon(arm.getChild("cannon"), data.has(SuitModule.BLASTER), out);
+                DeviceFold.cannon(arm.getChild("heavy_cannon"), data.has(SuitModule.HEAVY_BLASTER), out);
             }
         }
         if (slot == EquipmentSlot.FEET) {
             SuitData data = SuitCaseItem.data(stack);
-            for (ModelPart leg : new ModelPart[]{model.rightLeg, model.leftLeg}) {
-                leg.getChild("thruster").visible = data.has(SuitModule.THRUSTER);
-                leg.getChild("mega_thruster").visible = data.has(SuitModule.MEGA_THRUSTER);
+            for (boolean left : new boolean[]{false, true}) {
+                ModelPart leg = left ? model.leftLeg : model.rightLeg;
+                // Los propulsores se usan volando
+                float out = DeviceFold.out(entity, data, SuitData.Device.THRUSTERS, left,
+                        SuitFlight.flying(entity.getId()));
+                DeviceFold.thruster(leg.getChild("thruster"), data.has(SuitModule.THRUSTER), out);
+                DeviceFold.thruster(leg.getChild("mega_thruster"), data.has(SuitModule.MEGA_THRUSTER), out);
             }
         }
         return model;

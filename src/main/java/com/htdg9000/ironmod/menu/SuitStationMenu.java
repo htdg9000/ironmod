@@ -5,6 +5,7 @@ import com.htdg9000.ironmod.item.SuitModuleItem;
 import com.htdg9000.ironmod.registry.ModContent;
 import com.htdg9000.ironmod.registry.ModItems;
 import com.htdg9000.ironmod.suit.ModuleSlot;
+import com.htdg9000.ironmod.suit.SuitData;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -126,10 +127,10 @@ public class SuitStationMenu extends AbstractContainerMenu {
         }
     }
 
-    public void setCannonMode(int mode) {
+    public void setDeviceMode(SuitData.Device device, int mode) {
         if (hasCase()) {
             ItemStack stack = container.getItem(0);
-            SuitCaseItem.setData(stack, SuitCaseItem.data(stack).withCannonMode(mode));
+            SuitCaseItem.setData(stack, SuitCaseItem.data(stack).withMode(device, mode));
             container.setChanged();
             broadcastChanges();
         }
